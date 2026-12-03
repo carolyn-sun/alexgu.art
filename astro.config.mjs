@@ -1,3 +1,4 @@
+import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
@@ -34,7 +35,9 @@ export default defineConfig({
   site: "https://alexgu.art",
   integrations: [react(), mdx(), sitemap()],
   markdown: {
-    remarkPlugins: [remarkDirective, remarkAdmonitions, remarkAutoPhoto],
+    processor: unified({
+      remarkPlugins: [remarkDirective, remarkAdmonitions, remarkAutoPhoto],
+    }),
   },
   vite: {
     plugins: [tailwindcss()],
