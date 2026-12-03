@@ -42,13 +42,208 @@ interface WindowContent {
   onSetBg?: (bg: BackgroundSetting) => void;
   email?: string;
   url?: string;
-  isLoading?: boolean;
-  onNavigate?: (url: string) => void;
-  onLoaded?: () => void;
   // Photo preview fields
   name?: string;
   exif?: ExifData | null;
 }
+
+const DEFAULT_BACKGROUND: BackgroundSetting = {
+  type: "color",
+  val: "#3855a2",
+};
+
+function isValidBackgroundSetting(value: unknown): value is BackgroundSetting {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    (candidate.type === "color" || candidate.type === "image") &&
+    typeof candidate.val === "string" &&
+    candidate.val.length > 0
+  );
+}
+
+function normalizeBrowserUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+const MenuBarClock: React.FC = () => {
+  const [time, setTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <span className="drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
+      {time.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      })}
+    </span>
+  );
+};
+
+const BrowserView: React.FC<{ initialUrl: string }> = ({ initialUrl }) => {
+  const [history, setHistory] = useState<string[]>([initialUrl]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const [inputUrl, setInputUrl] = useState(initialUrl);
+  const [isLoading, setIsLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const currentUrl = history[historyIndex] ?? initialUrl;
+  const canGoBack = historyIndex > 0;
+  const canGoForward = historyIndex < history.length - 1;
+
+  const navigateTo = (rawUrl: string) => {
+    const normalized = normalizeBrowserUrl(rawUrl);
+    if (!normalized) return;
+    setHistory((prev) => [...prev.slice(0, historyIndex + 1), normalized]);
+    setHistoryIndex((prev) => prev + 1);
+    setInputUrl(normalized);
+    setIsLoading(true);
+    setReloadKey((k) => k + 1);
+  };
+
+  const goBack = () => {
+    if (!canGoBack) return;
+    const nextIndex = historyIndex - 1;
+    setHistoryIndex(nextIndex);
+    setInputUrl(history[nextIndex]);
+    setIsLoading(true);
+  };
+
+  const goForward = () => {
+    if (!canGoForward) return;
+    const nextIndex = historyIndex + 1;
+    setHistoryIndex(nextIndex);
+    setInputUrl(history[nextIndex]);
+    setIsLoading(true);
+  };
+
+  const reload = () => {
+    setIsLoading(true);
+    setReloadKey((k) => k + 1);
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-white">
+      {/* Browser Toolbar */}
+      <div className="h-10 bg-gradient-to-b from-[#fdfdfd] to-[#dcdcdc] border-b border-[#aaa] flex items-center px-4 gap-4 shadow-sm">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={!canGoBack}
+            aria-label="Back"
+            className="w-6 h-6 rounded border border-[#999] bg-white flex items-center justify-center text-[#444] hover:bg-gray-50 active:bg-gray-100 disabled:opacity-40 disabled:cursor-default shadow-sm transition-colors"
+          >
+            <span className="text-[10px]">◀</span>
+          </button>
+          <button
+            type="button"
+            onClick={goForward}
+            disabled={!canGoForward}
+            aria-label="Forward"
+            className="w-6 h-6 rounded border border-[#999] bg-white flex items-center justify-center text-[#444] hover:bg-gray-50 active:bg-gray-100 disabled:opacity-40 disabled:cursor-default shadow-sm transition-colors"
+          >
+            <span className="text-[10px]">▶</span>
+          </button>
+        </div>
+        <div className="flex-1 max-w-[500px] relative">
+          <input
+            type="text"
+            value={inputUrl}
+            onChange={(e) => setInputUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                navigateTo(inputUrl);
+              }
+            }}
+            aria-label="Address bar"
+            className="w-full h-7 border border-[#999] rounded text-[12px] px-3 shadow-inner bg-white focus:outline-none focus:ring-1 focus:ring-[#3855a2]"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={reload}
+          aria-label="Reload"
+          className="w-6 h-6 rounded border border-[#999] bg-white flex items-center justify-center text-[#444] hover:bg-gray-50 active:bg-gray-100 shadow-sm transition-colors"
+        >
+          <span className="text-[10px]">↻</span>
+        </button>
+      </div>
+      {/* Browser Content */}
+      <div className="flex-1 bg-white relative">
+        {isLoading && (
+          <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center p-8 text-center">
+            <div className="mb-4 text-[#3855a2]">
+              <svg
+                className="animate-spin h-8 w-8"
+                viewBox="0 0 24 24"
+                role="img"
+                aria-label="Loading indicator"
+              >
+                <title>Loading...</title>
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  fill="none"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+            </div>
+            <h3 className="text-lg font-bold text-[#333] mb-2">
+              Connecting...
+            </h3>
+            <p className="text-[12px] text-[#666] max-w-[300px]">
+              Note: Some websites (like Google or GitHub) block being displayed
+              inside other sites. If this screen persists, please click below:
+            </p>
+            <a
+              href={currentUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 px-4 py-2 bg-[#3855a2] text-white rounded-lg text-[13px] font-bold hover:bg-[#2a448a] transition-colors shadow-lg"
+            >
+              Open in New Tab
+            </a>
+          </div>
+        )}
+        <iframe
+          key={`${currentUrl}-${reloadKey}`}
+          src={currentUrl}
+          className="w-full h-full border-none"
+          sandbox="allow-scripts allow-forms allow-popups"
+          title="Browser View"
+          onLoad={() => setIsLoading(false)}
+        />
+      </div>
+    </div>
+  );
+};
 
 interface WindowState {
   id: string;
@@ -93,10 +288,18 @@ const MacOSWindow: React.FC<WindowProps> = ({
             : 420,
   });
   const [isResizing, setIsResizing] = useState(false);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+    };
+  }, []);
 
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    resizeCleanupRef.current?.();
     setIsResizing(true);
 
     const startX = e.clientX;
@@ -110,12 +313,18 @@ const MacOSWindow: React.FC<WindowProps> = ({
       setSize({ width: newWidth, height: newHeight });
     };
 
-    const onMouseUp = () => {
-      setIsResizing(false);
+    const cleanup = () => {
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseup", onMouseUp);
+      resizeCleanupRef.current = null;
     };
 
+    const onMouseUp = () => {
+      setIsResizing(false);
+      cleanup();
+    };
+
+    resizeCleanupRef.current = cleanup;
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener("mouseup", onMouseUp);
   };
@@ -366,101 +575,7 @@ const MacOSWindow: React.FC<WindowProps> = ({
             </div>
           </div>
         ) : type === "browser" ? (
-          <div className="flex flex-col h-full bg-white">
-            {/* Browser Toolbar */}
-            <div className="h-10 bg-gradient-to-b from-[#fdfdfd] to-[#dcdcdc] border-b border-[#aaa] flex items-center px-4 gap-4 shadow-sm">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className="w-6 h-6 rounded border border-[#999] bg-white flex items-center justify-center text-[#444] hover:bg-gray-50 active:bg-gray-100 shadow-sm transition-colors"
-                >
-                  <span className="text-[10px]">◀</span>
-                </button>
-                <button
-                  type="button"
-                  className="w-6 h-6 rounded border border-[#999] bg-white flex items-center justify-center text-[#444] hover:bg-gray-50 active:bg-gray-100 shadow-sm transition-colors"
-                >
-                  <span className="text-[10px]">▶</span>
-                </button>
-              </div>
-              <div className="flex-1 max-w-[500px] relative">
-                <input
-                  type="text"
-                  defaultValue={content.url}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      const target = e.target as HTMLInputElement;
-                      let url = target.value;
-                      if (!url.startsWith("http")) url = `https://${url}`;
-                      content.onNavigate?.(url);
-                    }
-                  }}
-                  className="w-full h-7 border border-[#999] rounded text-[12px] px-3 shadow-inner bg-white focus:outline-none focus:ring-1 focus:ring-[#3855a2]"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => content.onNavigate?.(content.url ?? "")}
-                className="w-6 h-6 rounded border border-[#999] bg-white flex items-center justify-center text-[#444] hover:bg-gray-50 active:bg-gray-100 shadow-sm transition-colors"
-              >
-                <span className="text-[10px]">↻</span>
-              </button>
-            </div>
-            {/* Browser Content */}
-            <div className="flex-1 bg-white relative">
-              {content.isLoading && (
-                <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center p-8 text-center">
-                  <div className="mb-4 text-[#3855a2]">
-                    <svg
-                      className="animate-spin h-8 w-8"
-                      viewBox="0 0 24 24"
-                      role="img"
-                      aria-label="Loading indicator"
-                    >
-                      <title>Loading...</title>
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        fill="none"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                  </div>
-                  <h3 className="text-lg font-bold text-[#333] mb-2">
-                    Connecting...
-                  </h3>
-                  <p className="text-[12px] text-[#666] max-w-[300px]">
-                    Note: Some websites (like Google or GitHub) block being
-                    displayed inside other sites. If this screen persists,
-                    please click below:
-                  </p>
-                  <a
-                    href={content.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-6 px-4 py-2 bg-[#3855a2] text-white rounded-lg text-[13px] font-bold hover:bg-[#2a448a] transition-colors shadow-lg"
-                  >
-                    Open in New Tab
-                  </a>
-                </div>
-              )}
-              <iframe
-                src={content.url}
-                className="w-full h-full border-none"
-                sandbox="allow-scripts allow-forms allow-popups"
-                title="Browser View"
-                onLoad={() => content.onLoaded?.()}
-              />
-            </div>
-          </div>
+          <BrowserView initialUrl={content.url ?? "https://alexgu.art"} />
         ) : (
           <div className="flex bg-[#f0f0f0] min-w-[500px]">
             {/* Left side: Image */}
@@ -513,7 +628,9 @@ const MacOSWindow: React.FC<WindowProps> = ({
                           <span
                             className={`font-bold break-words ${key === "Film" ? "text-blue-700" : ""}`}
                           >
-                            {typeof value === "number" && key === "ExposureTime"
+                            {typeof value === "number" &&
+                            key === "ExposureTime" &&
+                            value > 0
                               ? value < 1
                                 ? `1/${Math.round(1 / value)}`
                                 : value
@@ -556,32 +673,33 @@ const MacOSWindow: React.FC<WindowProps> = ({
 
 const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
   const [windows, setWindows] = useState<WindowState[]>([]);
-  const [time, setTime] = useState(new Date());
   // zIndex counter — useRef instead of useState because we never render it
   // directly; it's only used to compute monotonically increasing z values.
   const maxZRef = useRef(100);
   const [background, setBackground] = useState<BackgroundSetting>(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("macos-simulation-bg");
-      if (saved) {
-        try {
-          return JSON.parse(saved) as BackgroundSetting;
-        } catch (_e) {
-          console.error("Failed to parse background");
+      try {
+        const saved = localStorage.getItem("macos-simulation-bg");
+        if (saved) {
+          const parsed: unknown = JSON.parse(saved);
+          if (isValidBackgroundSetting(parsed)) {
+            return parsed;
+          }
         }
+      } catch (_e) {
+        console.error("Failed to read saved background");
       }
     }
-    return { type: "color", val: "#3855a2" };
+    return DEFAULT_BACKGROUND;
   });
-
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const updateBackground = useCallback((newBg: BackgroundSetting) => {
     setBackground(newBg);
-    localStorage.setItem("macos-simulation-bg", JSON.stringify(newBg));
+    try {
+      localStorage.setItem("macos-simulation-bg", JSON.stringify(newBg));
+    } catch (_e) {
+      // Ignore storage quota or private-mode access errors.
+    }
   }, []);
 
   const onFocus = useCallback((id: string) => {
@@ -625,8 +743,8 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
           exif: photo.exif,
         },
         initialPos: {
-          x: 140 + wins.length * 30,
-          y: 100 + wins.length * 30,
+          x: 140 + (wins.length % 8) * 30,
+          y: 100 + (wins.length % 8) * 30,
         },
         zIndex: 0,
       }));
@@ -645,8 +763,8 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
           onOpenPhoto: (p: Photo) => openPhoto(p),
         },
         initialPos: {
-          x: 80 + _wins.length * 30,
-          y: 80 + _wins.length * 30,
+          x: 80 + (_wins.length % 8) * 30,
+          y: 80 + (_wins.length % 8) * 30,
         },
         zIndex: 0,
       }));
@@ -696,36 +814,11 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
 
   const openBrowser = useCallback(
     (url: string = "https://alexgu.art") => {
-      const id = "browser";
       openWindow(() => ({
-        id,
+        id: "browser",
         title: "Safari",
         type: "browser",
-        content: {
-          url,
-          isLoading: true,
-          onNavigate: (newUrl: string) => {
-            setWindows((prevWins) =>
-              prevWins.map((w) =>
-                w.id === id
-                  ? {
-                      ...w,
-                      content: { ...w.content, url: newUrl, isLoading: true },
-                    }
-                  : w,
-              ),
-            );
-          },
-          onLoaded: () => {
-            setWindows((prevWins) =>
-              prevWins.map((w) =>
-                w.id === id
-                  ? { ...w, content: { ...w.content, isLoading: false } }
-                  : w,
-              ),
-            );
-          },
-        },
+        content: { url },
         initialPos: { x: 60, y: 60 },
         zIndex: 0,
       }));
@@ -733,9 +826,9 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
     [openWindow],
   );
 
-  const onClose = (id: string) => {
+  const onClose = useCallback((id: string) => {
     setWindows((prev) => prev.filter((w) => w.id !== id));
-  };
+  }, []);
 
   return (
     <div
@@ -743,7 +836,9 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
       style={{
         backgroundColor: background.type === "color" ? background.val : "black",
         backgroundImage:
-          background.type === "image" ? `url(${background.val})` : "none",
+          background.type === "image"
+            ? `url(${JSON.stringify(background.val)})`
+            : "none",
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
@@ -758,21 +853,12 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
             type="button"
             className="px-2 hover:bg-[#3855a2] hover:text-white rounded transition-colors cursor-default font-medium opacity-60"
             onClick={openSettings}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") openSettings();
-            }}
           >
             Preferences
           </button>
         </div>
         <div className="flex items-center gap-4 text-[12px] font-bold text-black">
-          <span className="drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
-            {time.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            })}
-          </span>
+          <MenuBarClock />
         </div>
       </div>
 
@@ -787,7 +873,10 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
               className="w-24 group cursor-pointer flex flex-col items-center gap-1"
               onDoubleClick={() => openFolder(gallery)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") openFolder(gallery);
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openFolder(gallery);
+                }
               }}
               onPointerDown={(e) => e.stopPropagation()}
             >
@@ -851,9 +940,6 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
           <button
             type="button"
             onClick={openFinder}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") openFinder();
-            }}
             style={{ width: "38px", height: "38px" }}
             className="group relative flex items-center justify-center cursor-pointer hover:scale-125 transition-all duration-300 origin-bottom"
             aria-label="Open Finder"
@@ -875,9 +961,6 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
           <button
             type="button"
             onClick={() => openBrowser()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") openBrowser();
-            }}
             style={{ width: "38px", height: "38px" }}
             className="group relative flex items-center justify-center cursor-pointer hover:scale-125 transition-all duration-300 origin-bottom"
             aria-label="Open Safari"
@@ -932,9 +1015,6 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
           <button
             type="button"
             onClick={openMail}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") openMail();
-            }}
             style={{ width: "38px", height: "38px" }}
             className="group relative flex items-center justify-center cursor-pointer hover:scale-125 transition-all duration-300 origin-bottom"
             aria-label="Open Mail"
@@ -956,9 +1036,6 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
           <button
             type="button"
             onClick={openSettings}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") openSettings();
-            }}
             style={{ width: "38px", height: "38px" }}
             className="group relative flex items-center justify-center cursor-pointer hover:scale-125 transition-all duration-300 origin-bottom"
             aria-label="Open Settings"

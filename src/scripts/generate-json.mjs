@@ -1,4 +1,4 @@
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 import { access, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import exifr from "exifr";
@@ -51,7 +51,7 @@ async function fileExists(path) {
 
 async function gitAdd(file) {
   return new Promise((resolve, reject) => {
-    exec(`git add "${file}"`, (err) => {
+    execFile("git", ["add", file], (err) => {
       if (err) reject(err);
       else resolve();
     });
@@ -61,6 +61,7 @@ async function gitAdd(file) {
 async function processDir(dir) {
   const files = await readdir(dir);
   for (const file of files) {
+    if (file.startsWith(".")) continue;
     const filePath = join(dir, file);
     const fileStat = await stat(filePath);
     if (fileStat.isDirectory()) {
@@ -71,29 +72,7 @@ async function processDir(dir) {
     if (/_lq\.jpe?g$/i.test(file)) continue;
 
     const jsonPath = join(dir, `${basename(file, extname(file))}.json`);
-    const imageExists = await fileExists(filePath);
-
-    if (await fileExists(jsonPath)) {
-      try {
-        const json = JSON.parse(await readFile(jsonPath, "utf-8"));
-        if (imageExists) {
-          const relPath = join(dir, file).replace(/\\/g, "/");
-          json._pre_url = `${relPath}`;
-        } else {
-          const relPath = join(dir.replace(/^docs\/?/, ""), file).replace(
-            /\\/g,
-            "/",
-          );
-          json._pre_url = `${CDN_PREFIX}/${relPath}`;
-          await writeFile(jsonPath, JSON.stringify(json, null, 2), "utf-8");
-          await gitAdd(jsonPath);
-          console.log(`UPDATED: ${jsonPath}`);
-        }
-      } catch (err) {
-        console.error(`ERROR WHEN UPDATING ${jsonPath}:`, err);
-      }
-      continue;
-    }
+    if (await fileExists(jsonPath)) continue;
 
     try {
       const buffer = await readFile(filePath);

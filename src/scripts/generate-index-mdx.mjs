@@ -1,4 +1,4 @@
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 import { access, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 
@@ -38,7 +38,7 @@ async function shouldSkip(dir) {
 
 async function gitAdd(file) {
   return new Promise((resolve, reject) => {
-    exec(`git add "${file}"`, (err) => {
+    execFile("git", ["add", file], (err) => {
       if (err) reject(err);
       else resolve();
     });
@@ -58,7 +58,7 @@ async function processFolders(root) {
   ]);
 
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
     const folder = join(root, entry.name);
     if (await shouldSkip(folder)) {
       console.log(`INDEX FILE EXISTED, SKIP ${folder}`);
