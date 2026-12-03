@@ -9,20 +9,21 @@ const staticDir = path.resolve(__dirname, "../../public");
 const result = [];
 
 function walk(dir) {
-  const files = fs.readdirSync(dir);
-  for (const file of files) {
-    const fullPath = path.join(dir, file);
-    const stat = fs.statSync(fullPath);
-    if (stat.isDirectory()) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
       walk(fullPath);
-    } else if (/lq.*\.(jpe?g|png|webp)$/i.test(file)) {
-      const relPath = fullPath.replace(docsDir, "").replace(/\\/g, "/");
-      result.push(`/docs${relPath}`);
+    } else if (/_lq\.(jpe?g|png|webp)$/i.test(entry.name)) {
+      const relPath = path.relative(docsDir, fullPath).replace(/\\/g, "/");
+      result.push(`/docs/${relPath}`);
     }
   }
 }
 
 walk(docsDir);
+result.sort((a, b) => a.localeCompare(b));
 
 if (fs.existsSync(path.resolve(__dirname, "../../dist"))) {
   const output = path.join(__dirname, "../../dist", "lqImages.json");

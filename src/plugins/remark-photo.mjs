@@ -43,7 +43,7 @@ export function remarkAutoPhoto() {
       const src = node.url;
       // We only target local files that don't have http or / absolute paths
       if (src && (src.startsWith("./") || src.startsWith("../"))) {
-        const base = src.replace(/\.(json|jpeg|jpg|png|webp|gif)$/, "");
+        const base = src.replace(/\.(json|jpe?g|png|webp|gif)$/i, "");
 
         // Alt pipeline: author-provided MDX alt wins; otherwise fall back to
         // the series title derived from the gallery directory name (same

@@ -2,7 +2,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import Layout from "../../layouts/Layout.astro";
-import { getGalleryCover, slugToTitle } from "../../utils/gallery-meta";
+import {
+  getGalleries,
+  getGalleryCover,
+  slugToTitle,
+} from "../../utils/gallery-meta";
 
 export async function getStaticPaths() {
   const docsDir = "docs";
@@ -16,17 +20,41 @@ export async function getStaticPaths() {
   }));
 }
 
+interface GalleryFrontmatter {
+  title?: string;
+  description?: string;
+  date?: string | Date;
+}
+
+interface GalleryDocModule {
+  Content: (props: { components?: Record<string, unknown> }) => unknown;
+  frontmatter?: GalleryFrontmatter;
+}
+
 const { gallery } = Astro.params;
 
-const allDocs = import.meta.glob("../../../docs/**/index.{md,mdx}", {
-  eager: true,
-});
-const docKey = Object.keys(allDocs).find((k) =>
-  k.includes(`/docs/${gallery}/index.`),
+const allDocs = import.meta.glob<GalleryDocModule>(
+  "../../../docs/**/index.{md,mdx}",
+  {
+    eager: true,
+  },
 );
-const doc = docKey ? (allDocs[docKey] as any) : null;
+const docKey = Object.keys(allDocs).find(
+  (k) =>
+    k.endsWith(`/docs/${gallery}/index.mdx`) ||
+    k.endsWith(`/docs/${gallery}/index.md`),
+);
+const doc = docKey ? allDocs[docKey] : null;
 const Content = doc ? doc.Content : null;
-const frontmatter = doc ? doc.frontmatter : {};
+const frontmatter = doc?.frontmatter ?? {};
+const parsedDate = frontmatter.date ? new Date(frontmatter.date) : null;
+const formattedDate =
+  parsedDate && !Number.isNaN(parsedDate.getTime())
+    ? parsedDate.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+      })
+    : null;
 const title = frontmatter.title || slugToTitle(gallery);
 const description =
   frontmatter.description || `${title} — photography series by Alexander Gu`;
@@ -36,6 +64,14 @@ const coverUrl = docKey
       docKey.endsWith(".md") ? "index.md" : "index.mdx",
     )
   : null;
+
+const allGalleries = await getGalleries();
+const currentIndex = allGalleries.findIndex((g) => g.slug === gallery);
+const prevGallery = currentIndex > 0 ? allGalleries[currentIndex - 1] : null;
+const nextGallery =
+  currentIndex >= 0 && currentIndex < allGalleries.length - 1
+    ? allGalleries[currentIndex + 1]
+    : null;
 
 // Detect whether the gallery folder has any images even though it has no
 // index.mdx yet. This lets us render a helpful "preparing" state instead of
@@ -67,26 +103,23 @@ if (!Content) {
   description={description}
   ogImage={coverUrl ?? undefined}
 >
-  <div class="mb-24">
+  <div class="mb-12 md:mb-20">
     <a
       href="/"
-      class="inline-flex items-center gap-2 text-zinc-400 hover:text-zinc-900 border-b border-transparent hover:border-zinc-900 pb-1 uppercase tracking-[0.2em] text-[10px] font-black transition-all dark:hover:text-zinc-100 dark:hover:border-zinc-100 no-underline"
+      class="inline-flex items-center gap-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 border-b border-transparent hover:border-zinc-900 pb-1 uppercase tracking-[0.2em] text-[10px] font-black transition-all dark:hover:text-zinc-100 dark:hover:border-zinc-100 no-underline"
       >&larr; Back to selection</a
     >
     <div class="max-w-4xl">
       <h1
-        class="text-6xl md:text-8xl font-black mt-12 mb-6 uppercase tracking-tight leading-[0.85] text-zinc-900 dark:text-zinc-50"
+        class="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black mt-8 md:mt-12 mb-5 md:mb-6 uppercase tracking-tight leading-[0.9] text-zinc-900 dark:text-zinc-50 break-words"
         style="font-family: 'Saira Variable', sans-serif"
       >
         {title}
       </h1>
       {
-        frontmatter.date && (
-          <p class="text-zinc-400 font-bold tracking-[0.3em] uppercase text-[10px]">
-            {new Date(frontmatter.date).toLocaleDateString("en-US", {
-              month: "long",
-              year: "numeric",
-            })}
+        formattedDate && (
+          <p class="text-zinc-500 dark:text-zinc-400 font-bold tracking-[0.3em] uppercase text-[10px]">
+            {formattedDate}
           </p>
         )
       }
@@ -95,7 +128,7 @@ if (!Content) {
 
   {
     Content && (
-      <div class="prose prose-zinc dark:prose-invert max-w-none text-zinc-900 dark:text-zinc-50 mt-32">
+      <div class="prose prose-zinc dark:prose-invert max-w-none text-zinc-900 dark:text-zinc-50 mt-12 md:mt-20">
         <Content components={{ h1: () => null }} />
       </div>
     )
@@ -103,11 +136,11 @@ if (!Content) {
 
   {
     !Content && (
-      <div class="mt-32 p-16 rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-100/30 dark:bg-zinc-900/10 text-center">
-        <p class="text-zinc-400 dark:text-zinc-500 font-bold tracking-[0.3em] uppercase text-[10px]">
+      <div class="mt-16 md:mt-24 p-10 md:p-16 rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-100/40 dark:bg-zinc-900/20 text-center">
+        <p class="text-zinc-500 dark:text-zinc-400 font-bold tracking-[0.3em] uppercase text-[10px]">
           {hasPendingPhotos ? "Gallery is being prepared" : "No photos yet"}
         </p>
-        <p class="mt-6 text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed max-w-md mx-auto">
+        <p class="mt-6 text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed max-w-md mx-auto">
           {hasPendingPhotos
             ? "Photos are waiting to be processed. Run `npm run process` to generate the gallery."
             : "This series doesn't have an index yet."}
@@ -115,4 +148,60 @@ if (!Content) {
       </div>
     )
   }
+
+  <nav
+    aria-label="Series navigation"
+    class="mt-20 md:mt-32 pt-10 md:pt-14 border-t border-zinc-200 dark:border-zinc-800/80 grid grid-cols-1 sm:grid-cols-3 gap-6 items-center"
+  >
+    <div>
+      {
+        prevGallery && (
+          <a
+            href={`/${prevGallery.slug}`}
+            class="group inline-flex flex-col gap-1.5 text-left"
+          >
+            <span class="text-[10px] font-black uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+              &larr; Previous Series
+            </span>
+            <span
+              class="text-base md:text-lg font-black uppercase tracking-tight text-zinc-900 dark:text-zinc-100 group-hover:opacity-65 transition-opacity"
+              style="font-family: 'Saira Variable', sans-serif"
+            >
+              {prevGallery.title}
+            </span>
+          </a>
+        )
+      }
+    </div>
+
+    <div class="sm:text-center">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border-b border-transparent hover:border-current pb-1 transition-colors"
+      >
+        All Series
+      </a>
+    </div>
+
+    <div class="sm:text-right">
+      {
+        nextGallery && (
+          <a
+            href={`/${nextGallery.slug}`}
+            class="group inline-flex flex-col sm:items-end gap-1.5"
+          >
+            <span class="text-[10px] font-black uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+              Next Series &rarr;
+            </span>
+            <span
+              class="text-base md:text-lg font-black uppercase tracking-tight text-zinc-900 dark:text-zinc-100 group-hover:opacity-65 transition-opacity"
+              style="font-family: 'Saira Variable', sans-serif"
+            >
+              {nextGallery.title}
+            </span>
+          </a>
+        )
+      }
+    </div>
+  </nav>
 </Layout>

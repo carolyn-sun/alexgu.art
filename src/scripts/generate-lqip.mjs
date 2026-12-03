@@ -28,12 +28,12 @@ async function processImage(filePath) {
     limitInputPixels: false,
   });
   const meta = await image.metadata();
-  let pipeline = image;
-  if (meta.width > 3000) {
-    pipeline = image.resize({ width: 3000 });
+  let pipeline = image.rotate();
+  if (meta.width && meta.width > 3000) {
+    pipeline = pipeline.resize({ width: 3000 });
   }
   do {
-    buffer = await pipeline.jpeg({ quality, mozjpeg: true }).toBuffer();
+    buffer = await pipeline.clone().jpeg({ quality, mozjpeg: true }).toBuffer();
     quality -= 5;
   } while (buffer.length > MAX_SIZE && quality > 10);
 
@@ -43,15 +43,24 @@ async function processImage(filePath) {
   );
 }
 
-function walk(dir) {
-  fs.readdirSync(dir).forEach((file) => {
-    const full = path.join(dir, file);
-    if (fs.statSync(full).isDirectory()) {
-      walk(full);
+async function walk(dir) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      await walk(full);
     } else if (isJpeg(full)) {
-      processImage(full).catch(console.error);
+      try {
+        await processImage(full);
+      } catch (err) {
+        console.error(`FAILED LQIP: ${full}`, err);
+      }
     }
-  });
+  }
 }
 
-walk(ROOT);
+walk(ROOT).catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
