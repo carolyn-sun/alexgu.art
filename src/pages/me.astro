@@ -44,8 +44,9 @@ const hardwareArchive = [
     <a
       href="/"
       class="inline-flex items-center gap-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 border-b border-transparent hover:border-zinc-900 pb-1 uppercase tracking-[0.2em] text-[10px] font-black transition-all dark:hover:text-zinc-100 dark:hover:border-zinc-100 no-underline mb-10 md:mb-12"
-      >&larr; Back to Selection</a
     >
+      &larr; Back to Selection
+    </a>
 
     <div>
       <h1
@@ -68,25 +69,23 @@ const hardwareArchive = [
           >
             Alexander Gu
           </h2>
-          <p
-            class="text-zinc-600 dark:text-zinc-400 text-base md:text-lg font-medium leading-relaxed"
-          >
-            Analog enthusiast and photographer focusing on the tactile nature of <strong
-              class="text-zinc-900 dark:text-zinc-100 font-black">film</strong
-            >. Explore the transition between light and silver halide.
+          <p class="text-zinc-600 dark:text-zinc-400 text-base md:text-lg font-medium leading-relaxed">
+            Analog enthusiast and photographer focusing on the tactile nature of{" "}
+            <strong class="text-zinc-900 dark:text-zinc-100 font-black">
+              film
+            </strong>
+            . Explore the transition between light and silver halide.
           </p>
-          <div
-            class="mt-8 pt-6 border-t border-zinc-200/80 dark:border-zinc-800/70"
-          >
-            <span
-              class="block uppercase tracking-[0.35em] text-[10px] font-black text-zinc-500 dark:text-zinc-400 mb-2"
-              >Connect</span
-            >
+          <div class="mt-8 pt-6 border-t border-zinc-200/80 dark:border-zinc-800/70">
+            <span class="block uppercase tracking-[0.35em] text-[10px] font-black text-zinc-500 dark:text-zinc-400 mb-2">
+              Connect
+            </span>
             <a
               href="mailto:gjc78263@gmail.com"
               class="text-lg md:text-xl font-bold text-zinc-900 dark:text-zinc-100 hover:opacity-60 transition-opacity"
-              >gjc78263[at]gmail.com</a
             >
+              gjc78263[at]gmail.com
+            </a>
           </div>
         </div>
       </div>
@@ -101,9 +100,7 @@ const hardwareArchive = [
           >
             Concept
           </h2>
-          <p
-            class="text-xl md:text-2xl font-medium leading-relaxed max-w-2xl text-zinc-800 dark:text-zinc-200"
-          >
+          <p class="text-xl md:text-2xl font-medium leading-relaxed max-w-2xl text-zinc-800 dark:text-zinc-200">
             This digital archive serves as a repository for personal creative
             works, documenting the intersection of modern vision and traditional
             craft.
@@ -117,33 +114,27 @@ const hardwareArchive = [
           >
             Hardware Archive
           </h2>
-          <div
-            class="overflow-x-auto rounded-3xl border border-zinc-200/90 dark:border-zinc-800/70 bg-zinc-100/50 dark:bg-zinc-900/30 backdrop-blur-sm shadow-xl"
-          >
+          <div class="overflow-x-auto rounded-3xl border border-zinc-200/90 dark:border-zinc-800/70 bg-zinc-100/50 dark:bg-zinc-900/30 backdrop-blur-sm shadow-xl">
             <table class="w-full text-left border-collapse m-0">
               <thead>
-                <tr
-                  class="text-[10px] tracking-[0.2em] uppercase text-zinc-500 dark:text-zinc-400 border-b border-zinc-200/80 dark:border-zinc-800/70"
-                >
-                  <th class="py-4 px-5 md:py-6 md:px-8 font-black"
-                    >Medium / Device</th
-                  >
-                  <th class="py-4 px-5 md:py-6 md:px-8 font-black text-right"
-                    >System Category</th
-                  >
+                <tr class="text-[10px] tracking-[0.2em] uppercase text-zinc-500 dark:text-zinc-400 border-b border-zinc-200/80 dark:border-zinc-800/70">
+                  <th class="py-4 px-5 md:py-6 md:px-8 font-black">
+                    Medium / Device
+                  </th>
+                  <th class="py-4 px-5 md:py-6 md:px-8 font-black text-right">
+                    System Category
+                  </th>
                 </tr>
               </thead>
               <tbody class="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                {
-                  hardwareArchive.map(({ device, category }) => (
-                    <tr class="border-b border-zinc-200/60 dark:border-zinc-800/50 last:border-b-0 hover:bg-zinc-200/30 dark:hover:bg-zinc-800/30 transition-colors">
-                      <td class="py-4 px-5 md:py-5 md:px-8">{device}</td>
-                      <td class="py-4 px-5 md:py-5 md:px-8 text-right text-zinc-500 dark:text-zinc-400 font-semibold tracking-widest text-[10px] uppercase">
-                        {category}
-                      </td>
-                    </tr>
-                  ))
-                }
+                {hardwareArchive.map(({ device, category }) => (
+                  <tr class="border-b border-zinc-200/60 dark:border-zinc-800/50 last:border-b-0 hover:bg-zinc-200/30 dark:hover:bg-zinc-800/30 transition-colors">
+                    <td class="py-4 px-5 md:py-5 md:px-8">{device}</td>
+                    <td class="py-4 px-5 md:py-5 md:px-8 text-right text-zinc-500 dark:text-zinc-400 font-semibold tracking-widest text-[10px] uppercase">
+                      {category}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -156,16 +147,17 @@ const hardwareArchive = [
           >
             Open Source
           </h2>
-          <p
-            class="text-lg md:text-xl font-medium leading-relaxed text-zinc-800 dark:text-zinc-200"
-          >
-            The source code for this digital archive is openly available on <a
+          <p class="text-lg md:text-xl font-medium leading-relaxed text-zinc-800 dark:text-zinc-200">
+            The source code for this digital archive is openly available on{" "}
+            <a
               href="https://github.com/carolyn-sun/alexgu.art"
               target="_blank"
               rel="noopener noreferrer"
               class="text-zinc-900 dark:text-zinc-100 underline decoration-zinc-300 dark:decoration-zinc-700 underline-offset-8 hover:decoration-zinc-900 dark:hover:decoration-zinc-100 transition-all font-black"
-              >GitHub</a
-            >. Feel free to explore the architecture behind this platform.
+            >
+              GitHub
+            </a>
+            . Feel free to explore the design behind this site.
           </p>
         </section>
       </div>
