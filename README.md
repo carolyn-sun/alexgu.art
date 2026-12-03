@@ -6,7 +6,7 @@
 
 ## English
 
-This is the source code for [alexgu.art](https://alexgu.art), a premium photography archive built with **Astro 6**, **React**, and **Framer Motion**. It is optimized for high-performance visual storytelling, featuring automated EXIF extraction and cinematic animations.
+This is the source code for [alexgu.art](https://alexgu.art), a premium photography archive built with **Astro 7**, **React**, and **Framer Motion**. It is optimized for high-performance visual storytelling, featuring automated EXIF extraction and cinematic animations.
 
 ### Tech Stack
 
@@ -17,7 +17,7 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
 
 ### Prerequisites
 
-- **Node.js**: v20 or later
+- **Node.js**: v26.13.1 or later
 - **Cloudflare Wrangler**: For R2 sync
 - **RClone**: For R2 sync
 
@@ -43,16 +43,18 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
    - Standard Markdown `![Image Title](./filename)` renders the `<Photo />` component with EXIF metadata.
    - Use `:::note` for callouts.
 4. **Deploy**:
+
    ```bash
    npm run build
    ```
+
    Followed by a `git push` to trigger the automated build on Cloudflare Pages.
 
 ---
 
 ## 中文
 
-[Alexander Gu](https://github.com/gjc1202) 的摄影作品集与数字存档。基于 **Astro 6** 构建，追求极致的视觉体验与呈现。
+[Alexander Gu](https://github.com/gjc1202) 的摄影作品集与数字存档。基于 **Astro 7** 构建，追求极致的视觉体验与呈现。
 
 ### 技术栈
 
@@ -83,9 +85,11 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
    - 首页会自动识别并添加至 "Selected Series"。
    - 基础 Markdown 语法 `![图片说明](./图片名称)` 即可自动解析 EXIF 数据。
 4. **发布**:
+
    ```bash
    npm run build && git push
    ```
+
    推送代码后，Cloudflare Pages 将自动构建并发布。
 
 ### 注意事项
