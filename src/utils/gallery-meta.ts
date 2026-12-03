@@ -34,7 +34,7 @@ export async function getGalleryCover(
     const content = await fs.readFile(absMdxPath, "utf-8");
 
     // Primary: Markdown image syntax ![alt](./basename)
-    const mdImageMatch = content.match(/!\[[^\]]*\]\(\.\/?([^)\s]+)/);
+    const mdImageMatch = content.match(/!\[[^\]]*\]\(\.\/([^)\s]+)/);
     if (mdImageMatch) {
       const baseName = mdImageMatch[1].replace(
         /\.(jpe?g|png|webp|gif|tiff?|heic)$/i,
