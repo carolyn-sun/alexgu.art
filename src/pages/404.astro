@@ -1,0 +1,42 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="404 — Page Not Found | Alexander Gu"
+  description="The page you are looking for could not be found in Alexander Gu's photography archive."
+>
+  <section class="max-w-2xl mx-auto py-16 md:py-28 text-center">
+    <p
+      class="text-xs font-black uppercase tracking-[0.25em] text-zinc-600 dark:text-zinc-400 mb-6"
+      style="font-family: 'Montserrat Variable', sans-serif"
+    >
+      Error 404
+    </p>
+    <h1
+      class="text-5xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight leading-[0.9] text-zinc-900 dark:text-zinc-50 mb-8"
+      style="font-family: 'Saira Variable', sans-serif"
+    >
+      Frame Not Found
+    </h1>
+    <p
+      class="text-base md:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-md mx-auto mb-12"
+    >
+      The page or series you requested does not exist or may have been moved.
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-6">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-xs font-black uppercase tracking-[0.16em] hover:opacity-80 transition-opacity"
+      >
+        <span aria-hidden="true">&larr;</span> Return to Galleries
+      </a>
+      <a
+        href="/me"
+        class="inline-flex items-center text-xs font-black uppercase tracking-[0.16em] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border-b-2 border-zinc-400 dark:border-zinc-600 hover:border-current pb-1 transition-colors"
+      >
+        About the Archive
+      </a>
+    </div>
+  </section>
+</Layout>

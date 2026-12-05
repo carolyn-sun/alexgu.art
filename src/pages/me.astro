@@ -1,5 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import {
+  CONTACT_EMAIL,
+  CONTACT_EMAIL_DISPLAY,
+  GITHUB_REPO_URL,
+  SITE_AUTHOR,
+} from "../utils/site-config";
 
 const meDescription =
   "Alexander Gu — analog enthusiast and photographer focusing on the tactile nature of film. Explore the transition between light and silver halide.";
@@ -7,10 +13,10 @@ const meDescription =
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: "Alexander Gu",
+  name: SITE_AUTHOR,
   url: new URL("/me", Astro.site).href,
   image: new URL("/img/avatar.jpg", Astro.site).href,
-  email: "mailto:gjc78263@gmail.com",
+  email: `mailto:${CONTACT_EMAIL}`,
   description:
     "Analog enthusiast and photographer focusing on the tactile nature of film.",
 };
@@ -81,11 +87,11 @@ const hardwareArchive = [
               Connect
             </span>
             <a
-              href="mailto:gjc78263@gmail.com"
-              aria-label="Email Alexander Gu at gjc78263@gmail.com"
+              href={`mailto:${CONTACT_EMAIL}`}
+              aria-label={`Email ${SITE_AUTHOR} at ${CONTACT_EMAIL}`}
               class="text-lg md:text-xl font-bold text-zinc-900 dark:text-zinc-100 underline decoration-zinc-400 dark:decoration-zinc-500 underline-offset-4 hover:decoration-current transition-colors"
             >
-              gjc78263[at]gmail.com
+              {CONTACT_EMAIL_DISPLAY}
             </a>
           </div>
         </div>
@@ -157,7 +163,7 @@ const hardwareArchive = [
           <p class="text-lg md:text-xl font-medium leading-relaxed text-zinc-800 dark:text-zinc-200">
             The source code for this digital archive is openly available on{" "}
             <a
-              href="https://github.com/carolyn-sun/alexgu.art"
+              href={GITHUB_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
               class="text-zinc-900 dark:text-zinc-100 underline decoration-zinc-400 dark:decoration-zinc-500 underline-offset-8 hover:decoration-zinc-900 dark:hover:decoration-zinc-100 transition-all font-black"

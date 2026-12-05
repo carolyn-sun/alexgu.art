@@ -36,7 +36,6 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
    - **EXIF Extraction**: Generates metadata JSON files for each photo.
    - **LQIP Generation**: Creates low-quality thumbnails (`_lq.jpeg`) for fast loading.
    - **MDX Auto-generation**: Creates `index.mdx` gallery pages for new folders.
-   - **Gallery Indexing**: Updates `lqImages.json` for frontend display.
    - **R2 Sync (RClone/Wrangler)**: Uploads high-res photos to Cloudflare and cleans up local storage.
 
 3. **Edit Content**: Open the auto-generated `index.mdx` in your folder to add captions or custom text. The site automatically detects it for the "Selected Series".
@@ -78,7 +77,6 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
    - **EXIF 提取**: 自动生成每张照片的元数据 JSON 文件。
    - **略缩图生成**: 生成用于极致性能加载的 LQIP (`_lq.jpeg`)。
    - **MDX 自动生成**: 为新文件夹自动补全 `index.mdx` 页面。
-   - **全局索引更新**: 更新全局 `lqImages.json` 用于画廊渲染。
    - **R2 同步 (RClone)**: 自动上传原图至云端并清理本地冗余。
 
 3. **内容润色**: 编辑自动生成的 `index.mdx`。
@@ -91,7 +89,3 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
    ```
 
    推送代码后，Cloudflare Pages 将自动构建并发布。
-
-### 注意事项
-
-- **关于 public/docs**: 该文件夹是一个软链接（Symlink），直接指向根目录下的 `docs`。这使得我们可以在本地开发时直接加载大量照片，而无需在不同目录间进行沉重的复制操作。请勿将其删除。

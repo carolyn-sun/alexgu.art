@@ -9,10 +9,12 @@ sharp.concurrency(1);
 sharp.cache(false);
 
 const ROOT = path.join(__dirname, "../../docs");
-const MAX_SIZE = 3 * 1024 * 1024; // 3MB
+const MAX_WIDTH = 1800;
+const MAX_SIZE = 400 * 1024; // 400KB target for fast web previews
+const SUPPORTED_EXT = /\.(jpe?g|png|webp|tiff?|heic)$/i;
 
-function isJpeg(file) {
-  return /\.(jpe?g)$/i.test(file) && !/_lq\.jpe?g$/i.test(file);
+function isSourceImage(file) {
+  return SUPPORTED_EXT.test(file) && !/_lq\.jpe?g$/i.test(file);
 }
 
 async function processImage(filePath) {
@@ -22,24 +24,27 @@ async function processImage(filePath) {
   const lqipPath = path.join(dir, `${base}_lq.jpeg`);
   if (fs.existsSync(lqipPath)) return;
 
-  let quality = 40;
+  let quality = 65;
   let buffer;
   const image = sharp(filePath, {
     limitInputPixels: false,
   });
   const meta = await image.metadata();
   let pipeline = image.rotate();
-  if (meta.width && meta.width > 3000) {
-    pipeline = pipeline.resize({ width: 3000 });
+  if (meta.width && meta.width > MAX_WIDTH) {
+    pipeline = pipeline.resize({ width: MAX_WIDTH });
   }
   do {
-    buffer = await pipeline.clone().jpeg({ quality, mozjpeg: true }).toBuffer();
+    buffer = await pipeline
+      .clone()
+      .jpeg({ quality, mozjpeg: true, progressive: true })
+      .toBuffer();
     quality -= 5;
-  } while (buffer.length > MAX_SIZE && quality > 10);
+  } while (buffer.length > MAX_SIZE && quality > 20);
 
   fs.writeFileSync(lqipPath, buffer);
   console.log(
-    `GENERATED: ${lqipPath} (${(buffer.length / 1024 / 1024).toFixed(2)}MB)`,
+    `GENERATED: ${lqipPath} (${(buffer.length / 1024).toFixed(0)}KB)`,
   );
 }
 
@@ -50,7 +55,7 @@ async function walk(dir) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       await walk(full);
-    } else if (isJpeg(full)) {
+    } else if (isSourceImage(full)) {
       try {
         await processImage(full);
       } catch (err) {
