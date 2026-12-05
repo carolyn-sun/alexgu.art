@@ -98,6 +98,13 @@ import sairaUrl from "@fontsource-variable/saira/files/saira-latin-wght-normal.w
   <body
     class="bg-zinc-50 dark:bg-[#070708] text-zinc-900 dark:text-zinc-50 min-h-screen font-sans antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-black"
   >
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-zinc-900 focus:text-white dark:focus:bg-zinc-100 dark:focus:text-zinc-900 focus:text-sm focus:font-bold focus:shadow-lg"
+    >
+      Skip to main content
+    </a>
+
     <!-- Premium Film Grain Texture (inline SVG, zero external requests) -->
     <div
       aria-hidden="true"
@@ -119,7 +126,7 @@ import sairaUrl from "@fontsource-variable/saira/files/saira-latin-wght-normal.w
           >
         </SiteTitleTag>
         <p
-          class="mt-3 md:mt-4 text-zinc-500 dark:text-zinc-400 font-black tracking-[0.32em] md:tracking-[0.4em] text-[11px] md:text-xs uppercase"
+          class="mt-3 md:mt-4 text-zinc-600 dark:text-zinc-400 font-black tracking-[0.2em] md:tracking-[0.25em] text-xs uppercase"
         >
           Photography Portfolio &amp; Archive
         </p>
@@ -127,7 +134,7 @@ import sairaUrl from "@fontsource-variable/saira/files/saira-latin-wght-normal.w
 
       <nav
         aria-label="Primary"
-        class="flex flex-wrap items-center gap-x-6 gap-y-3 md:gap-x-8 text-xs font-black uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400"
+        class="flex flex-wrap items-center gap-x-6 gap-y-3 md:gap-x-8 text-xs font-black uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400"
       >
         <a
           href="/"
@@ -154,53 +161,63 @@ import sairaUrl from "@fontsource-variable/saira/files/saira-latin-wght-normal.w
           target="_blank"
           rel="noopener noreferrer"
           class="pb-1 border-b-2 border-transparent hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
-          >开往 🚇</a
+          ><span lang="zh-Hans">开往</span>
+          <span aria-hidden="true">🚇</span><span class="sr-only">
+            (opens in a new tab)</span
+          ></a
         >
         <a
           href="/os"
           class="pb-1 border-b-2 border-transparent hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
-          >OS 🖥️</a
+          >OS <span aria-hidden="true">🖥️</span></a
         >
       </nav>
     </header>
 
-    <main class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-10 pb-28 md:pb-44">
+    <main
+      id="main-content"
+      tabindex="-1"
+      class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-10 pb-28 md:pb-44 focus:outline-none"
+    >
       <slot />
     </main>
 
     <footer
-      class="py-16 md:py-24 px-6 border-t border-zinc-200 dark:border-zinc-900/70 bg-zinc-100/40 dark:bg-zinc-900/20 backdrop-blur-sm text-center text-[10px] font-bold tracking-widest text-zinc-500 dark:text-zinc-400 flex flex-col items-center gap-8 md:gap-10"
+      class="py-16 md:py-24 px-6 border-t border-zinc-200 dark:border-zinc-900/70 bg-zinc-100/40 dark:bg-zinc-900/20 backdrop-blur-sm text-center text-xs font-bold tracking-[0.12em] text-zinc-600 dark:text-zinc-400 flex flex-col items-center gap-8 md:gap-10"
     >
       <div
-        class="flex gap-12 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-700"
+        aria-hidden="true"
+        class="flex gap-10 grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-700"
       >
         <img
           src="https://mirrors.creativecommons.org/presskit/icons/cc.svg"
-          alt="CC"
+          alt=""
           class="w-5 dark:invert"
         />
         <img
           src="https://mirrors.creativecommons.org/presskit/icons/by.svg"
-          alt="BY"
+          alt=""
           class="w-5 dark:invert"
         />
         <img
           src="https://mirrors.creativecommons.org/presskit/icons/nc.svg"
-          alt="NC"
+          alt=""
           class="w-5 dark:invert"
         />
         <img
           src="https://mirrors.creativecommons.org/presskit/icons/sa.svg"
-          alt="SA"
+          alt=""
           class="w-5 dark:invert"
         />
       </div>
 
-      <p class="leading-loose uppercase tracking-[0.3em] max-w-sm">
+      <p class="leading-relaxed uppercase tracking-[0.14em] max-w-sm">
         Content licensed under <a
           href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
-          class="text-zinc-900 dark:text-zinc-100 underline decoration-zinc-200 dark:decoration-zinc-800 underline-offset-4"
-          >CC BY-NC-SA 4.0</a
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-zinc-900 dark:text-zinc-100 underline decoration-zinc-400 dark:decoration-zinc-500 hover:decoration-current underline-offset-4 transition-colors"
+          >CC BY-NC-SA 4.0<span class="sr-only"> (opens in a new tab)</span></a
         >
         <br />
         &copy; {new Date().getFullYear()} Alexander Gu
@@ -210,11 +227,12 @@ import sairaUrl from "@fontsource-variable/saira/files/saira-latin-wght-normal.w
         href="https://www.travellings.cn/go.html"
         target="_blank"
         rel="noopener noreferrer"
-        class="opacity-30 hover:opacity-100 transition-opacity duration-500"
+        aria-label="Travellings webring (opens in a new tab)"
+        class="opacity-80 hover:opacity-100 transition-opacity duration-500"
       >
         <img
           src="https://www.travellings.cn/assets/logo.svg"
-          alt="TRAVELLINGS"
+          alt=""
           width="80"
           class="dark:invert"
         />
@@ -274,7 +292,7 @@ import sairaUrl from "@fontsource-variable/saira/files/saira-latin-wght-normal.w
           if (!rafId) rafId = window.requestAnimationFrame(syncVisibility);
         };
 
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (event) => {
           const reduced = window.matchMedia(
             "(prefers-reduced-motion: reduce)",
           ).matches;
@@ -282,6 +300,10 @@ import sairaUrl from "@fontsource-variable/saira/files/saira-latin-wght-normal.w
             top: 0,
             behavior: reduced ? "auto" : "smooth",
           });
+          if (event.detail === 0) {
+            const main = document.getElementById("main-content");
+            main?.focus({ preventScroll: true });
+          }
         });
 
         window.addEventListener("scroll", onScroll, { passive: true });

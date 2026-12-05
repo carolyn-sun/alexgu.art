@@ -99,7 +99,7 @@ async function processFolders(root) {
     ];
 
     for (const base of Array.from(baseNames).sort()) {
-      mdxLines.push(`![${base}](./${base})`);
+      mdxLines.push(`![](./${base})`);
     }
 
     mdxLines.push(`\n`);
