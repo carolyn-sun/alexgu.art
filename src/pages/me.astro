@@ -43,9 +43,9 @@ const hardwareArchive = [
   <div class="max-w-3xl mx-auto py-4 md:py-10">
     <a
       href="/"
-      class="inline-flex items-center gap-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 border-b border-transparent hover:border-zinc-900 pb-1 uppercase tracking-[0.2em] text-[10px] font-black transition-all dark:hover:text-zinc-100 dark:hover:border-zinc-100 no-underline mb-10 md:mb-12"
+      class="inline-flex items-center gap-2 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 border-b border-transparent hover:border-zinc-900 pb-1 uppercase tracking-[0.16em] text-xs font-black transition-all dark:hover:text-zinc-100 dark:hover:border-zinc-100 no-underline mb-10 md:mb-12"
     >
-      &larr; Back to Selection
+      <span aria-hidden="true">&larr;</span> Back to Selection
     </a>
 
     <div>
@@ -59,7 +59,7 @@ const hardwareArchive = [
       <div class="flex flex-col md:flex-row items-start gap-8 md:gap-12 mb-16 md:mb-20">
         <img
           src="/img/avatar.jpg"
-          alt="Alexander Gu"
+          alt="Portrait of Alexander Gu"
           class="w-28 h-28 md:w-32 md:h-32 rounded-3xl object-cover shadow-2xl border border-black/5 dark:border-white/10 shrink-0"
         />
         <div class="flex-1">
@@ -77,12 +77,13 @@ const hardwareArchive = [
             . Explore the transition between light and silver halide.
           </p>
           <div class="mt-8 pt-6 border-t border-zinc-200/80 dark:border-zinc-800/70">
-            <span class="block uppercase tracking-[0.35em] text-[10px] font-black text-zinc-500 dark:text-zinc-400 mb-2">
+            <span class="block uppercase tracking-[0.2em] text-xs font-black text-zinc-600 dark:text-zinc-400 mb-2">
               Connect
             </span>
             <a
               href="mailto:gjc78263@gmail.com"
-              class="text-lg md:text-xl font-bold text-zinc-900 dark:text-zinc-100 hover:opacity-60 transition-opacity"
+              aria-label="Email Alexander Gu at gjc78263@gmail.com"
+              class="text-lg md:text-xl font-bold text-zinc-900 dark:text-zinc-100 underline decoration-zinc-400 dark:decoration-zinc-500 underline-offset-4 hover:decoration-current transition-colors"
             >
               gjc78263[at]gmail.com
             </a>
@@ -90,12 +91,12 @@ const hardwareArchive = [
         </div>
       </div>
 
-      <div class="my-16 md:my-24 h-px bg-zinc-200 dark:bg-zinc-800/80"></div>
+      <hr class="my-16 md:my-24 border-zinc-200 dark:border-zinc-800/80" />
 
       <div class="space-y-16 md:space-y-24">
         <section>
           <h2
-            class="text-xs font-black tracking-[0.4em] uppercase text-zinc-500 dark:text-zinc-400 mb-6 md:mb-8"
+            class="text-xs font-black tracking-[0.22em] uppercase text-zinc-600 dark:text-zinc-400 mb-6 md:mb-8"
             style="font-family: 'Montserrat Variable', sans-serif"
           >
             Concept
@@ -109,19 +110,25 @@ const hardwareArchive = [
 
         <section>
           <h2
-            class="text-xs font-black tracking-[0.4em] uppercase text-zinc-500 dark:text-zinc-400 mb-6 md:mb-8"
+            class="text-xs font-black tracking-[0.22em] uppercase text-zinc-600 dark:text-zinc-400 mb-6 md:mb-8"
             style="font-family: 'Montserrat Variable', sans-serif"
           >
             Hardware Archive
           </h2>
           <div class="overflow-x-auto rounded-3xl border border-zinc-200/90 dark:border-zinc-800/70 bg-zinc-100/50 dark:bg-zinc-900/30 backdrop-blur-sm shadow-xl">
             <table class="w-full text-left border-collapse m-0">
+              <caption class="sr-only">
+                Cameras and video equipment used by Alexander Gu
+              </caption>
               <thead>
-                <tr class="text-[10px] tracking-[0.2em] uppercase text-zinc-500 dark:text-zinc-400 border-b border-zinc-200/80 dark:border-zinc-800/70">
-                  <th class="py-4 px-5 md:py-6 md:px-8 font-black">
+                <tr class="text-xs tracking-[0.14em] uppercase text-zinc-600 dark:text-zinc-400 border-b border-zinc-200/80 dark:border-zinc-800/70">
+                  <th scope="col" class="py-4 px-5 md:py-6 md:px-8 font-black">
                     Medium / Device
                   </th>
-                  <th class="py-4 px-5 md:py-6 md:px-8 font-black text-right">
+                  <th
+                    scope="col"
+                    class="py-4 px-5 md:py-6 md:px-8 font-black text-right"
+                  >
                     System Category
                   </th>
                 </tr>
@@ -130,7 +137,7 @@ const hardwareArchive = [
                 {hardwareArchive.map(({ device, category }) => (
                   <tr class="border-b border-zinc-200/60 dark:border-zinc-800/50 last:border-b-0 hover:bg-zinc-200/30 dark:hover:bg-zinc-800/30 transition-colors">
                     <td class="py-4 px-5 md:py-5 md:px-8">{device}</td>
-                    <td class="py-4 px-5 md:py-5 md:px-8 text-right text-zinc-500 dark:text-zinc-400 font-semibold tracking-widest text-[10px] uppercase">
+                    <td class="py-4 px-5 md:py-5 md:px-8 text-right text-zinc-600 dark:text-zinc-400 font-semibold tracking-[0.12em] text-xs uppercase">
                       {category}
                     </td>
                   </tr>
@@ -142,7 +149,7 @@ const hardwareArchive = [
 
         <section>
           <h2
-            class="text-xs font-black tracking-[0.4em] uppercase text-zinc-500 dark:text-zinc-400 mb-6 md:mb-8"
+            class="text-xs font-black tracking-[0.22em] uppercase text-zinc-600 dark:text-zinc-400 mb-6 md:mb-8"
             style="font-family: 'Montserrat Variable', sans-serif"
           >
             Open Source
@@ -153,9 +160,9 @@ const hardwareArchive = [
               href="https://github.com/carolyn-sun/alexgu.art"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-zinc-900 dark:text-zinc-100 underline decoration-zinc-300 dark:decoration-zinc-700 underline-offset-8 hover:decoration-zinc-900 dark:hover:decoration-zinc-100 transition-all font-black"
+              class="text-zinc-900 dark:text-zinc-100 underline decoration-zinc-400 dark:decoration-zinc-500 underline-offset-8 hover:decoration-zinc-900 dark:hover:decoration-zinc-100 transition-all font-black"
             >
-              GitHub
+              GitHub<span class="sr-only"> (opens in a new tab)</span>
             </a>
             . Feel free to explore the design behind this site.
           </p>

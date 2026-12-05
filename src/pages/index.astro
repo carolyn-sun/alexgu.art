@@ -37,12 +37,13 @@ const homeDescription =
         >
       </p>
       <div class="mt-8 flex flex-col items-center gap-2">
-        <span class="text-zinc-400 dark:text-zinc-600 font-black text-xl"
-          >...</span
+        <span
+          aria-hidden="true"
+          class="text-zinc-500 dark:text-zinc-500 font-black text-xl">...</span
         >
         <a
           href="/me"
-          class="inline-block tracking-[0.4em] text-xs font-black uppercase hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors border-b-2 border-transparent hover:border-current pb-1"
+          class="inline-block tracking-[0.22em] text-xs font-black uppercase text-zinc-900 dark:text-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors border-b-2 border-zinc-400 dark:border-zinc-600 hover:border-current pb-1"
           >Alexander Gu</a
         >
       </div>
@@ -50,14 +51,14 @@ const homeDescription =
   </div>
 
   <div class="flex items-center gap-6 mb-10 md:mb-16 overflow-hidden">
-    <div class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1"></div>
-    <h3
-      class="text-xs font-black tracking-[0.5em] md:tracking-[0.6em] uppercase text-zinc-500 dark:text-zinc-400 shrink-0"
+    <div aria-hidden="true" class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1"></div>
+    <h2
+      class="text-xs font-black tracking-[0.28em] md:tracking-[0.35em] uppercase text-zinc-600 dark:text-zinc-400 shrink-0"
       style="font-family: 'Montserrat Variable', sans-serif"
     >
       Selected Series
-    </h3>
-    <div class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1"></div>
+    </h2>
+    <div aria-hidden="true" class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1"></div>
   </div>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 lg:gap-16">
@@ -71,23 +72,23 @@ const homeDescription =
             {coverUrl && (
               <img
                 src={coverUrl}
-                alt={title}
+                alt=""
                 class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 group-hover:blur-[2px]"
                 loading="lazy"
               />
             )}
           </div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent z-10 opacity-80 group-hover:opacity-95 transition-opacity duration-700" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10 opacity-85 group-hover:opacity-95 transition-opacity duration-700" />
           <div class="absolute inset-x-0 bottom-0 z-20 p-6 sm:p-8 md:p-10 flex flex-col justify-end h-full">
-            <h2
+            <h3
               class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white tracking-tight uppercase mb-2 leading-[0.95] drop-shadow-sm"
               style="font-family: 'Saira Variable', sans-serif"
             >
               {title}
-            </h2>
-            <div class="flex items-center gap-3 text-zinc-300 text-[10px] tracking-[0.3em] uppercase font-black opacity-85 translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:-translate-x-4 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:translate-x-0 transition-all duration-500 ease-out">
+            </h3>
+            <div class="flex items-center gap-3 text-zinc-200 text-xs tracking-[0.18em] uppercase font-black opacity-90 translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:-translate-x-4 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:translate-x-0 transition-all duration-500 ease-out">
               <span>Explore Series</span>
-              <div class="w-10 md:w-12 h-px bg-current" />
+              <div aria-hidden="true" class="w-10 md:w-12 h-px bg-current" />
             </div>
           </div>
         </a>

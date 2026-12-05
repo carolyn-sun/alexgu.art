@@ -1,11 +1,38 @@
 import path from "node:path";
 import { visit } from "unist-util-visit";
 
+function extractNodeText(node) {
+  if (!node) return "";
+  if (typeof node.value === "string") return node.value;
+  if (Array.isArray(node.children)) {
+    return node.children.map(extractNodeText).join("");
+  }
+  return "";
+}
+
+function slugToTitle(slug) {
+  return slug
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+function isFilenamePlaceholder(alt, baseName, srcName) {
+  if (!alt) return true;
+  const lower = alt.toLowerCase();
+  return lower === baseName.toLowerCase() || lower === srcName.toLowerCase();
+}
+
 export function remarkAutoPhoto() {
   return (tree, file) => {
     let photoIndex = 0;
+    let sectionPhotoIndex = 0;
+    const activeHeadings = new Map();
     const importNodes = [];
     let hasPhotoImport = false;
+
+    const dirName = file?.path ? path.basename(path.dirname(file.path)) : "";
+    const seriesTitle = dirName ? slugToTitle(dirName) : "";
 
     // Check if Photo is already imported
     visit(tree, "mdxjsEsm", (node) => {
@@ -39,27 +66,51 @@ export function remarkAutoPhoto() {
       tree.children.splice(i, 1, ...replacements);
     }
 
-    visit(tree, "image", (node, index, parent) => {
+    visit(tree, (node, index, parent) => {
+      if (node.type === "heading") {
+        const text = extractNodeText(node).trim();
+        if (node.depth >= 2 && text) {
+          activeHeadings.set(node.depth, text);
+          for (const depth of Array.from(activeHeadings.keys())) {
+            if (depth > node.depth) {
+              activeHeadings.delete(depth);
+            }
+          }
+          sectionPhotoIndex = 0;
+        }
+        return;
+      }
+
+      if (node.type !== "image") return;
+
       const src = node.url;
       // We only target local files that don't have http or / absolute paths
       if (src && (src.startsWith("./") || src.startsWith("../"))) {
         const base = src.replace(/\.(json|jpe?g|png|webp|gif)$/i, "");
-
-        // Alt pipeline: author-provided MDX alt wins; otherwise fall back to
-        // the series title derived from the gallery directory name (same
-        // slug→title rule as the site pages).
-        let alt = (node.alt || "").trim();
-        if (!alt && file?.path) {
-          const dirName = path.basename(path.dirname(file.path));
-          if (dirName) {
-            alt = dirName
-              .split("-")
-              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-              .join(" ");
-          }
-        }
+        const baseName = path.basename(base);
+        const srcName = path.basename(src);
 
         photoIndex++;
+        sectionPhotoIndex++;
+
+        // Alt pipeline: author-provided descriptive alt wins; when missing or
+        // merely the raw image filename, synthesize a contextual description
+        // from the active section heading(s) and gallery series title.
+        let alt = (node.alt || "").trim();
+        if (isFilenamePlaceholder(alt, baseName, srcName)) {
+          const headingTrail = Array.from(activeHeadings.entries())
+            .sort(([a], [b]) => a - b)
+            .map(([, text]) => text)
+            .filter((text) => text.toLowerCase() !== "photos");
+
+          if (headingTrail.length > 0 && seriesTitle) {
+            alt = `Photograph ${sectionPhotoIndex} in ${headingTrail.join(" — ")}, from the ${seriesTitle} series`;
+          } else if (seriesTitle) {
+            alt = `Photograph ${photoIndex} from the ${seriesTitle} series`;
+          } else {
+            alt = `Photograph ${photoIndex} by Alexander Gu`;
+          }
+        }
         const jsonVar = `PhotoJson_${photoIndex}`;
         const lqipVar = `PhotoLqip_${photoIndex}`;
 

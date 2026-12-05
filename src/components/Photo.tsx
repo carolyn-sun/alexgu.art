@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -82,6 +82,9 @@ const Photo: React.FC<PhotoProps> = ({ lqip, json, alt }) => {
   const [imgSrc, setImgSrc] = useState<string>(() => extractLqipSrc(lqip));
   const [hover, setHover] = useState(false);
   const activeLoaderRef = useRef<HTMLImageElement | null>(null);
+  const figureRef = useRef<HTMLElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const extracted = extractLqipSrc(lqip);
@@ -108,6 +111,7 @@ const Photo: React.FC<PhotoProps> = ({ lqip, json, alt }) => {
 
   const handleClick = () => {
     if (!showOriginal && src && !loading) {
+      const buttonHadFocus = document.activeElement === buttonRef.current;
       setLoading(true);
       setError(false);
       const originalImg = new window.Image();
@@ -119,6 +123,11 @@ const Photo: React.FC<PhotoProps> = ({ lqip, json, alt }) => {
         setLoading(false);
         setShowOriginal(true);
         setError(false);
+        if (buttonHadFocus || document.activeElement === buttonRef.current) {
+          window.requestAnimationFrame(() => {
+            figureRef.current?.focus({ preventScroll: true });
+          });
+        }
       };
       originalImg.onerror = () => {
         if (activeLoaderRef.current !== originalImg) return;
@@ -140,8 +149,31 @@ const Photo: React.FC<PhotoProps> = ({ lqip, json, alt }) => {
       )
     : [];
 
+  const statusMessage = loading
+    ? "Loading full-resolution photograph..."
+    : error
+      ? "Failed to load full-resolution photograph. Activate to retry."
+      : showOriginal
+        ? "Full-resolution photograph loaded."
+        : "";
+
+  const resolvedAlt = alt?.trim() || "Photograph by Alexander Gu";
+
   return (
-    <div className="relative w-full my-14 md:my-20 group overflow-visible">
+    <figure
+      ref={figureRef}
+      tabIndex={-1}
+      className="relative w-full my-14 md:my-20 group overflow-visible focus:outline-none"
+    >
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {statusMessage}
+      </div>
+
       <div
         className="group/photo relative overflow-clip rounded-2xl shadow-2xl bg-zinc-100 dark:bg-zinc-900 border border-black/5 dark:border-white/5"
         onPointerEnter={(e) => {
@@ -153,47 +185,54 @@ const Photo: React.FC<PhotoProps> = ({ lqip, json, alt }) => {
       >
         <motion.img
           src={imgSrc}
-          alt={alt?.trim() || "Photography by Alexander Gu"}
+          alt={resolvedAlt}
           className="w-full h-auto block rounded-none shadow-none"
           style={{
             filter: showOriginal
               ? "none"
               : "blur(1px) brightness(0.85) saturate(0.8)",
-            transition: "filter 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+            transition: prefersReducedMotion
+              ? "none"
+              : "filter 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
           }}
           draggable={false}
-          animate={{ scale: hover && !showOriginal ? 1.01 : 1 }}
-          transition={{ duration: 0.4 }}
+          animate={{
+            scale: !prefersReducedMotion && hover && !showOriginal ? 1.01 : 1,
+          }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.4 }}
         />
 
         {!showOriginal && (
           <button
+            ref={buttonRef}
             type="button"
             onClick={handleClick}
             disabled={loading}
+            aria-busy={loading}
             aria-label={
               error
-                ? "Failed to load high-resolution photo. Activate to retry."
-                : "Load high-resolution photo"
+                ? `Failed to load high-resolution photo (${resolvedAlt}). Activate to retry.`
+                : `Load high-resolution photo: ${resolvedAlt}`
             }
-            className="absolute inset-0 z-10 w-full h-full cursor-pointer disabled:cursor-wait bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white/80 rounded-2xl"
+            className="absolute inset-0 z-10 w-full h-full cursor-pointer disabled:cursor-wait bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white rounded-2xl"
           />
         )}
 
         <AnimatePresence>
           {!showOriginal && !loading && (
             <motion.div
-              initial={{ opacity: 0 }}
+              aria-hidden="true"
+              initial={{ opacity: prefersReducedMotion ? 1 : 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.25 }}
               className="absolute inset-0 z-20 pointer-events-none flex flex-col justify-end items-center p-4 md:p-6"
             >
               <div
-                className={`sticky bottom-4 md:bottom-6 inline-flex items-center gap-2 backdrop-blur-md px-4 py-2 md:px-6 md:py-3 rounded-full text-[10px] font-bold tracking-[0.18em] md:tracking-[0.2em] uppercase shadow-2xl border transition-all duration-300 ${
+                className={`sticky bottom-4 md:bottom-6 inline-flex items-center gap-2 backdrop-blur-md px-4 py-2 md:px-6 md:py-3 rounded-full text-xs font-bold tracking-[0.14em] uppercase shadow-2xl border transition-all duration-300 ${
                   error
-                    ? "bg-red-950/75 border-red-400/40 text-red-100 opacity-100 translate-y-0"
-                    : `bg-black/55 border-white/15 text-white/95 ${
+                    ? "bg-red-950/90 border-red-400/50 text-red-50 opacity-100 translate-y-0"
+                    : `bg-black/75 border-white/20 text-white ${
                         hover
                           ? "opacity-100 translate-y-0"
                           : "opacity-100 translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:translate-y-2 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/photo:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/photo:translate-y-0"
@@ -201,7 +240,7 @@ const Photo: React.FC<PhotoProps> = ({ lqip, json, alt }) => {
                 }`}
               >
                 <svg
-                  className="w-3 h-3 shrink-0 opacity-85"
+                  className="w-3.5 h-3.5 shrink-0 opacity-90"
                   viewBox="0 0 16 16"
                   fill="none"
                   aria-hidden="true"
@@ -236,38 +275,47 @@ const Photo: React.FC<PhotoProps> = ({ lqip, json, alt }) => {
         </AnimatePresence>
 
         {loading && (
-          <div className="absolute inset-0 bg-black/15 backdrop-blur-sm z-30 pointer-events-none">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/25 backdrop-blur-sm z-30 pointer-events-none"
+          >
             <div className="sticky top-0 h-dvh max-h-full flex items-center justify-center">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-                className="w-10 h-10 border-[3px] border-white/25 border-t-white rounded-full"
-              />
+              {prefersReducedMotion ? (
+                <span className="px-4 py-2 rounded-full bg-black/80 text-white text-xs font-bold tracking-[0.14em] uppercase">
+                  Loading...
+                </span>
+              ) : (
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                  className="w-10 h-10 border-[3px] border-white/25 border-t-white rounded-full"
+                />
+              )}
             </div>
           </div>
         )}
       </div>
 
       {exifEntries.length > 0 && (
-        <motion.div className="mt-4 md:mt-6 p-5 md:p-7 rounded-2xl bg-zinc-100/70 dark:bg-zinc-900/50 backdrop-blur-sm border border-zinc-200/80 dark:border-zinc-800/70">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-6 gap-y-5 md:gap-y-6">
+        <figcaption className="mt-4 md:mt-6 p-5 md:p-7 rounded-2xl bg-zinc-100/70 dark:bg-zinc-900/50 backdrop-blur-sm border border-zinc-200/80 dark:border-zinc-800/70">
+          <dl className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-6 gap-y-5 md:gap-y-6 m-0">
             {exifEntries.map(([key, value]) => (
               <div key={key} className="flex flex-col gap-1.5">
-                <span className="uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 font-extrabold text-[9px]">
+                <dt className="uppercase tracking-[0.12em] text-zinc-600 dark:text-zinc-300 font-extrabold text-xs">
                   {formatExifLabel(key)}
-                </span>
-                <span
-                  className="font-bold text-zinc-900 dark:text-zinc-100 text-xs tracking-tight break-words tabular-nums"
+                </dt>
+                <dd
+                  className="m-0 font-bold text-zinc-900 dark:text-zinc-100 text-sm tracking-tight break-words tabular-nums"
                   style={{ fontFamily: "'Saira Variable', sans-serif" }}
                 >
                   {formatExifValue(key, value)}
-                </span>
+                </dd>
               </div>
             ))}
-          </div>
-        </motion.div>
+          </dl>
+        </figcaption>
       )}
-    </div>
+    </figure>
   );
 };
 

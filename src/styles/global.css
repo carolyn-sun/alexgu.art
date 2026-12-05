@@ -14,96 +14,208 @@
     letter-spacing: -0.01em;
   }
 
+  :focus-visible {
+    outline: 2px solid var(--color-zinc-900);
+    outline-offset: 3px;
+  }
+
   @media (prefers-color-scheme: dark) {
     body {
       background-color: #070708;
       color: #e2e4e7;
     }
+
+    :focus-visible {
+      outline-color: var(--color-zinc-100);
+    }
   }
 }
 
-/* Premium Prose Refinements */
+/* Unlayered so reduced-motion overrides Tailwind utility layer without !important */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}
+
+/* Editorial Prose Typography & Accessibility */
 @layer components {
   .prose {
-    --tw-prose-headings: var(--color-zinc-900);
-    --tw-prose-body: var(--color-zinc-700);
-    --tw-prose-links: var(--color-zinc-900);
     max-width: none;
+    color: var(--color-zinc-800);
   }
 
   .prose p,
-  .prose li {
-    max-width: 65ch; /* Optimal line length for readability */
+  .prose li,
+  .prose blockquote {
+    max-width: 65ch; /* Optimal line length for readability (WCAG 1.4.8) */
   }
 
   .prose h2,
   .prose h3,
   .prose h4 {
     font-family: "Saira Variable", sans-serif;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
     font-weight: 700;
+    color: var(--color-zinc-900);
+    line-height: 1.25;
     margin-top: clamp(3rem, 6vw, 5.5rem);
-    margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+    margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+    scroll-margin-top: 2rem;
   }
 
   .prose h2 {
     font-size: clamp(1.5rem, 3vw, 2.25rem);
+    letter-spacing: 0.03em;
     border-left: 5px solid var(--color-zinc-900);
     padding-left: clamp(1rem, 2.5vw, 1.75rem);
   }
 
   .prose h3 {
     font-size: clamp(1.2rem, 2vw, 1.5rem);
-    opacity: 0.9;
+    letter-spacing: 0.02em;
   }
 
   .prose h4 {
     font-size: 1.125rem;
-    opacity: 0.75;
+    letter-spacing: 0.02em;
+    color: var(--color-zinc-700);
+  }
+
+  .prose p,
+  .prose li {
+    line-height: 1.85;
+    font-size: clamp(1rem, 1.2vw, 1.1rem);
   }
 
   .prose p {
-    line-height: 1.9;
-    font-size: clamp(1rem, 1.2vw, 1.1rem);
-    margin-bottom: 2rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .prose ul,
+  .prose ol {
+    padding-left: 1.5rem;
+    margin-top: 0;
+    margin-bottom: 1.75rem;
+  }
+
+  .prose ul {
+    list-style-type: disc;
+  }
+
+  .prose ol {
+    list-style-type: decimal;
+  }
+
+  .prose ul ul,
+  .prose ol ul {
+    list-style-type: circle;
+    margin-top: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .prose ul ul ul {
+    list-style-type: square;
+  }
+
+  .prose li {
+    margin-bottom: 0.75rem;
+    padding-left: 0.25rem;
+  }
+
+  .prose li > p {
+    margin-bottom: 0.75rem;
+  }
+
+  .prose li > p:last-child {
+    margin-bottom: 0;
+  }
+
+  .prose strong {
+    font-weight: 700;
+    color: var(--color-zinc-900);
+  }
+
+  .prose a {
+    color: var(--color-zinc-900);
+    text-decoration: underline;
+    text-decoration-color: var(--color-zinc-500);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.2s ease;
+  }
+
+  .prose a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .prose blockquote {
+    margin: 2rem 0;
+    padding-left: 1.25rem;
+    border-left: 3px solid var(--color-zinc-400);
+    color: var(--color-zinc-700);
   }
 
   /* Fix Inline Code Block Visibility */
   .prose :not(pre) > code {
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: rgba(0, 0, 0, 0.06);
     color: var(--color-zinc-900);
-    padding: 0.2em 0.4em;
+    padding: 0.15em 0.4em;
     border-radius: 6px;
     font-weight: 600;
     font-style: normal;
   }
 
   .prose pre {
-    background-color: var(--color-zinc-50);
+    background-color: var(--color-zinc-100);
     border: 1px solid var(--color-zinc-200);
     border-radius: 12px;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    margin-bottom: 1.75rem;
   }
 
   @media (prefers-color-scheme: dark) {
     .prose {
-      --tw-prose-headings: var(--color-zinc-100);
-      --tw-prose-body: var(--color-zinc-400);
-      --tw-prose-links: var(--color-zinc-100);
+      color: var(--color-zinc-300);
+    }
+
+    .prose h2,
+    .prose h3,
+    .prose strong,
+    .prose a {
+      color: var(--color-zinc-100);
+    }
+
+    .prose h4 {
+      color: var(--color-zinc-300);
     }
 
     .prose h2 {
       border-left-color: var(--color-zinc-100);
     }
 
+    .prose a {
+      text-decoration-color: var(--color-zinc-400);
+    }
+
+    .prose blockquote {
+      border-left-color: var(--color-zinc-600);
+      color: var(--color-zinc-300);
+    }
+
     .prose :not(pre) > code {
-      background-color: rgba(255, 255, 255, 0.1);
+      background-color: rgba(255, 255, 255, 0.12);
       color: var(--color-zinc-100);
     }
 
     .prose pre {
-      background-color: rgba(255, 255, 255, 0.03);
-      border-color: rgba(255, 255, 255, 0.1);
+      background-color: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.12);
     }
   }
 
@@ -117,62 +229,30 @@
     overflow: hidden;
   }
 
-  .prose .admonition p:last-child {
-    margin-bottom: 0;
-  }
-
-  .prose .admonition-note::before {
-    content: "Note";
-    display: block;
+  .prose .admonition-title {
     font-family: "Montserrat Variable", sans-serif;
     font-weight: 800;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
     text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--color-zinc-500);
+    letter-spacing: 0.14em;
+    color: var(--color-zinc-600);
+    margin-top: 0;
     margin-bottom: 0.5rem;
+  }
+
+  .prose .admonition p:last-child {
+    margin-bottom: 0;
   }
 
   @media (prefers-color-scheme: dark) {
     .prose .admonition {
       border-left-color: var(--color-zinc-200);
-      background-color: rgba(255, 255, 255, 0.04);
+      background-color: rgba(255, 255, 255, 0.05);
     }
 
-    .prose .admonition-note::before {
-      color: var(--color-zinc-400);
-    }
-  }
-
-  /* Admonition Variants */
-  .prose .admonition-tip::before {
-    content: "Tip";
-  }
-  .prose .admonition-warning::before {
-    content: "Warning";
-  }
-  .prose .admonition-danger::before {
-    content: "Danger";
-  }
-
-  .prose .admonition-tip::before,
-  .prose .admonition-warning::before,
-  .prose .admonition-danger::before {
-    display: block;
-    font-family: "Montserrat Variable", sans-serif;
-    font-weight: 800;
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--color-zinc-500);
-    margin-bottom: 0.5rem;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .prose .admonition-tip::before,
-    .prose .admonition-warning::before,
-    .prose .admonition-danger::before {
-      color: var(--color-zinc-400);
+    .prose .admonition-title {
+      color: var(--color-zinc-300);
     }
   }
 
