@@ -1,0 +1,280 @@
+---
+interface ExifData {
+  [key: string]: unknown;
+  _pre_url: string;
+}
+
+interface ImageAsset {
+  src: string;
+  width?: number;
+  height?: number;
+}
+
+type LqipInput = string | ImageAsset | { default: string | ImageAsset };
+
+interface Props {
+  lqip?: LqipInput;
+  json: ExifData;
+  alt?: string;
+}
+
+const getLqipSrc = (src: string): string => {
+  const extIdx = src.lastIndexOf(".");
+  if (extIdx === -1) return `${src}_lq.jpeg`;
+  return `${src.slice(0, extIdx)}_lq.jpeg`;
+};
+
+const extractLqipAsset = (lqip?: LqipInput): ImageAsset => {
+  if (!lqip) return { src: "" };
+  if (typeof lqip === "string") return { src: lqip };
+  if ("src" in lqip && typeof lqip.src === "string") {
+    return { src: lqip.src, width: lqip.width, height: lqip.height };
+  }
+  if ("default" in lqip) {
+    const d = lqip.default;
+    if (typeof d === "string") return { src: d };
+    if (typeof d === "object" && d !== null && typeof d.src === "string") {
+      return { src: d.src, width: d.width, height: d.height };
+    }
+  }
+  return { src: "" };
+};
+
+const EXIF_LABELS: Record<string, string> = {
+  FocalLength: "Focal Length",
+  FNumber: "Aperture",
+  ExposureTime: "Shutter",
+  ISO: "ISO",
+  MeteringMode: "Metering",
+  ExposureProgram: "Program",
+  ExposureCompensation: "Exp. Bias",
+  LensModel: "Lens",
+  ExposureMode: "Exposure Mode",
+  WhiteBalance: "White Balance",
+  CustomRendered: "Rendered",
+  date: "Date",
+};
+
+const formatExifLabel = (key: string): string =>
+  EXIF_LABELS[key] ?? key.replace(/([a-z])([A-Z])/g, "$1 $2");
+
+const formatExifValue = (key: string, value: unknown): string => {
+  if (typeof value === "number") {
+    if (key === "ExposureTime" && value > 0) {
+      return value < 1 ? `1/${Math.round(1 / value)}s` : `${value}s`;
+    }
+    if (key === "FocalLength") {
+      return `${value}mm`;
+    }
+    if (key === "FNumber") {
+      return `f/${value}`;
+    }
+    if (key === "ExposureCompensation") {
+      return value > 0 ? `+${value} EV` : `${value} EV`;
+    }
+  }
+  return String(value);
+};
+
+const { lqip, json, alt } = Astro.props;
+const originalUrl = json?._pre_url ?? "";
+const lqipAsset = extractLqipAsset(lqip);
+const initialSrc =
+  lqipAsset.src || (originalUrl ? getLqipSrc(originalUrl) : "");
+const resolvedAlt = alt?.trim() || "Photograph by Alexander Gu";
+
+// Preserve "?" values intentionally — they denote unknown/unrecorded film EXIF.
+const exifEntries = json
+  ? Object.entries(json).filter(
+      ([key, value]) =>
+        !key.startsWith("_") &&
+        value !== null &&
+        value !== undefined &&
+        value !== "",
+    )
+  : [];
+---
+
+<figure
+  data-photo-figure
+  data-photo-src={originalUrl}
+  data-photo-alt={resolvedAlt}
+  data-state="idle"
+  tabindex="-1"
+  class="photo-figure relative w-full my-14 md:my-20 group overflow-visible focus:outline-none"
+>
+  <div
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="sr-only"
+    data-photo-status
+  >
+  </div>
+
+  <div
+    class="photo-frame group/photo relative overflow-clip rounded-2xl shadow-2xl bg-zinc-100 dark:bg-zinc-900 border border-black/5 dark:border-white/5"
+  >
+    <img
+      src={initialSrc}
+      alt={resolvedAlt}
+      width={lqipAsset.width}
+      height={lqipAsset.height}
+      loading="lazy"
+      decoding="async"
+      draggable="false"
+      data-photo-img
+      class="photo-img w-full h-auto block rounded-none shadow-none"
+    />
+
+    {
+      originalUrl && (
+        <button
+          type="button"
+          data-photo-trigger
+          aria-label={`Load high-resolution photo: ${resolvedAlt}`}
+          class="photo-trigger absolute inset-0 z-10 w-full h-full cursor-pointer disabled:cursor-wait bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white rounded-2xl"
+        />
+      )
+    }
+
+    {
+      originalUrl && (
+        <div
+          aria-hidden="true"
+          class="photo-prompt absolute inset-0 z-20 pointer-events-none flex flex-col justify-end items-center p-4 md:p-6"
+        >
+          <div class="photo-pill sticky bottom-4 md:bottom-6 inline-flex items-center gap-2 backdrop-blur-md px-4 py-2 md:px-6 md:py-3 rounded-full text-xs font-bold tracking-[0.14em] uppercase shadow-2xl border bg-black/75 border-white/20 text-white transition-all duration-300 opacity-100 translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:translate-y-2 [@media(hover:hover)_and_(pointer:fine)]:group-hover/photo:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/photo:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/photo:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/photo:translate-y-0">
+            <svg
+              class="photo-icon-expand w-3.5 h-3.5 shrink-0 opacity-90"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5 9.25 6.75M2.5 13.5l4.25-4.25"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <svg
+              class="photo-icon-error hidden w-3.5 h-3.5 shrink-0 opacity-90"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M8 5v3.5M8 11h.007M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="photo-label-idle hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
+              Reveal High-Res
+            </span>
+            <span class="photo-label-idle [@media(hover:hover)_and_(pointer:fine)]:hidden">
+              Tap for High-Res
+            </span>
+            <span class="photo-label-error hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
+              Failed — Click to Retry
+            </span>
+            <span class="photo-label-error hidden [@media(hover:hover)_and_(pointer:fine)]:hidden">
+              Failed — Tap to Retry
+            </span>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      originalUrl && (
+        <div
+          aria-hidden="true"
+          class="photo-loader hidden absolute inset-0 bg-black/25 backdrop-blur-sm z-30 pointer-events-none"
+        >
+          <div class="sticky top-0 h-dvh max-h-full flex items-center justify-center">
+            <span class="hidden motion-reduce:inline-flex px-4 py-2 rounded-full bg-black/80 text-white text-xs font-bold tracking-[0.14em] uppercase">
+              Loading...
+            </span>
+            <div class="motion-reduce:hidden motion-safe:animate-spin w-10 h-10 border-[3px] border-white/25 border-t-white rounded-full" />
+          </div>
+        </div>
+      )
+    }
+  </div>
+
+  {
+    exifEntries.length > 0 && (
+      <figcaption class="photo-exif">
+        <dl class="photo-exif-grid">
+          {exifEntries.map(([key, value]) => (
+            <div class="photo-exif-item">
+              <dt>{formatExifLabel(key)}</dt>
+              <dd>{formatExifValue(key, value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </figcaption>
+    )
+  }
+</figure>
+
+<script>
+  // Single delegated handler shared across all <Photo /> figures on the page.
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const trigger = target.closest<HTMLButtonElement>("[data-photo-trigger]");
+    if (!trigger || trigger.disabled) return;
+
+    const figure = trigger.closest<HTMLElement>("[data-photo-figure]");
+    if (!figure) return;
+
+    const state = figure.dataset.state;
+    const originalSrc = figure.dataset.photoSrc;
+    if (!originalSrc || state === "loading" || state === "loaded") return;
+
+    const img = figure.querySelector<HTMLImageElement>("[data-photo-img]");
+    const status = figure.querySelector<HTMLElement>("[data-photo-status]");
+    const resolvedAlt = figure.dataset.photoAlt || "Photograph";
+    const buttonHadFocus = document.activeElement === trigger;
+
+    figure.dataset.state = "loading";
+    trigger.disabled = true;
+    trigger.setAttribute("aria-busy", "true");
+    if (status) status.textContent = "Loading full-resolution photograph...";
+
+    const loader = new Image();
+    loader.onload = () => {
+      if (img) img.src = originalSrc;
+      figure.dataset.state = "loaded";
+      if (status) status.textContent = "Full-resolution photograph loaded.";
+      const shouldFocusFigure =
+        buttonHadFocus || document.activeElement === trigger;
+      trigger.remove();
+      if (shouldFocusFigure) {
+        window.requestAnimationFrame(() => {
+          figure.focus({ preventScroll: true });
+        });
+      }
+    };
+    loader.onerror = () => {
+      figure.dataset.state = "error";
+      trigger.disabled = false;
+      trigger.setAttribute("aria-busy", "false");
+      trigger.setAttribute(
+        "aria-label",
+        `Failed to load high-resolution photo (${resolvedAlt}). Activate to retry.`,
+      );
+      if (status) {
+        status.textContent =
+          "Failed to load full-resolution photograph. Activate to retry.";
+      }
+    };
+    loader.src = originalSrc;
+  });
+</script>
