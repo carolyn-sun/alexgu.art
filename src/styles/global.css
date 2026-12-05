@@ -1,9 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans:
-    "Montserrat Variable", "Saira Variable", "Noto Sans Variable", system-ui,
-    sans-serif;
+  --font-sans: "Montserrat Variable", "Saira Variable", system-ui, sans-serif;
 }
 
 @layer base {
@@ -264,6 +262,161 @@
   @media (prefers-color-scheme: dark) {
     .prose img {
       box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  /* Native Astro Photo Component States */
+  .photo-figure .photo-img {
+    filter: blur(1px) brightness(0.85) saturate(0.8);
+    transition:
+      filter 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .photo-figure[data-state="loaded"] .photo-img {
+    filter: none;
+    transform: scale(1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .photo-figure:not([data-state="loaded"]) .photo-frame:hover .photo-img {
+      transform: scale(1.01);
+    }
+  }
+
+  .photo-figure[data-state="loading"] .photo-prompt,
+  .photo-figure[data-state="loaded"] .photo-prompt {
+    display: none;
+  }
+
+  .photo-figure[data-state="loading"] .photo-loader {
+    display: block;
+  }
+
+  .photo-figure[data-state="error"] .photo-pill {
+    background-color: rgba(69, 10, 10, 0.9);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fef2f2;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .photo-figure[data-state="error"] .photo-icon-expand,
+  .photo-figure[data-state="error"] .photo-label-idle {
+    display: none;
+  }
+
+  .photo-figure[data-state="error"] .photo-icon-error {
+    display: inline-block;
+  }
+
+  .photo-figure[data-state="error"] .photo-label-error {
+    display: inline;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .photo-figure[data-state="error"] .photo-label-error:last-of-type {
+      display: none;
+    }
+  }
+
+  @media not ((hover: hover) and (pointer: fine)) {
+    .photo-figure[data-state="error"] .photo-label-error:first-of-type {
+      display: none;
+    }
+  }
+
+  .photo-exif {
+    margin-top: 1rem;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    background-color: color-mix(
+      in oklab,
+      var(--color-zinc-100) 70%,
+      transparent
+    );
+    backdrop-filter: blur(4px);
+    border: 1px solid
+      color-mix(in oklab, var(--color-zinc-200) 80%, transparent);
+  }
+
+  @media (min-width: 768px) {
+    .photo-exif {
+      margin-top: 1.5rem;
+      padding: 1.75rem;
+    }
+  }
+
+  .photo-exif-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    row-gap: 1.25rem;
+    margin: 0;
+  }
+
+  @media (min-width: 640px) {
+    .photo-exif-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 768px) {
+    .photo-exif-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      row-gap: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .photo-exif-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .photo-exif-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .photo-exif-item dt {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-zinc-600);
+    font-weight: 800;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  .photo-exif-item dd {
+    margin: 0;
+    font-family: "Saira Variable", sans-serif;
+    font-weight: 700;
+    color: var(--color-zinc-900);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .photo-exif {
+      background-color: color-mix(
+        in oklab,
+        var(--color-zinc-900) 50%,
+        transparent
+      );
+      border-color: color-mix(in oklab, var(--color-zinc-800) 70%, transparent);
+    }
+
+    .photo-exif-item dt {
+      color: var(--color-zinc-300);
+    }
+
+    .photo-exif-item dd {
+      color: var(--color-zinc-100);
     }
   }
 }

@@ -29,6 +29,7 @@ export function remarkAutoPhoto() {
     let sectionPhotoIndex = 0;
     const activeHeadings = new Map();
     const importNodes = [];
+    const importedByBase = new Map();
     let hasPhotoImport = false;
 
     const dirName = file?.path ? path.basename(path.dirname(file.path)) : "";
@@ -36,7 +37,10 @@ export function remarkAutoPhoto() {
 
     // Check if Photo is already imported
     visit(tree, "mdxjsEsm", (node) => {
-      if (node.value?.includes("Photo.tsx")) {
+      if (
+        node.value?.includes("Photo.astro") ||
+        node.value?.includes("Photo.tsx")
+      ) {
         hasPhotoImport = true;
       }
     });
@@ -111,51 +115,58 @@ export function remarkAutoPhoto() {
             alt = `Photograph ${photoIndex} by Alexander Gu`;
           }
         }
-        const jsonVar = `PhotoJson_${photoIndex}`;
-        const lqipVar = `PhotoLqip_${photoIndex}`;
+        let cached = importedByBase.get(base);
+        if (!cached) {
+          const jsonVar = `PhotoJson_${photoIndex}`;
+          const lqipVar = `PhotoLqip_${photoIndex}`;
+          cached = { jsonVar, lqipVar };
+          importedByBase.set(base, cached);
 
-        const importStmt = `import ${jsonVar} from "${base}.json";\nimport ${lqipVar} from "${base}_lq.jpeg";`;
+          const importStmt = `import ${jsonVar} from "${base}.json";\nimport ${lqipVar} from "${base}_lq.jpeg";`;
 
-        const estree = {
-          type: "Program",
-          sourceType: "module",
-          body: [
-            {
-              type: "ImportDeclaration",
-              specifiers: [
-                {
-                  type: "ImportDefaultSpecifier",
-                  local: { type: "Identifier", name: jsonVar },
+          const estree = {
+            type: "Program",
+            sourceType: "module",
+            body: [
+              {
+                type: "ImportDeclaration",
+                specifiers: [
+                  {
+                    type: "ImportDefaultSpecifier",
+                    local: { type: "Identifier", name: jsonVar },
+                  },
+                ],
+                source: {
+                  type: "Literal",
+                  value: `${base}.json`,
+                  raw: `"${base}.json"`,
                 },
-              ],
-              source: {
-                type: "Literal",
-                value: `${base}.json`,
-                raw: `"${base}.json"`,
               },
-            },
-            {
-              type: "ImportDeclaration",
-              specifiers: [
-                {
-                  type: "ImportDefaultSpecifier",
-                  local: { type: "Identifier", name: lqipVar },
+              {
+                type: "ImportDeclaration",
+                specifiers: [
+                  {
+                    type: "ImportDefaultSpecifier",
+                    local: { type: "Identifier", name: lqipVar },
+                  },
+                ],
+                source: {
+                  type: "Literal",
+                  value: `${base}_lq.jpeg`,
+                  raw: `"${base}_lq.jpeg"`,
                 },
-              ],
-              source: {
-                type: "Literal",
-                value: `${base}_lq.jpeg`,
-                raw: `"${base}_lq.jpeg"`,
               },
-            },
-          ],
-        };
+            ],
+          };
 
-        importNodes.push({
-          type: "mdxjsEsm",
-          value: importStmt,
-          data: { estree },
-        });
+          importNodes.push({
+            type: "mdxjsEsm",
+            value: importStmt,
+            data: { estree },
+          });
+        }
+
+        const { jsonVar, lqipVar } = cached;
 
         const altAttribute = alt
           ? [
@@ -190,7 +201,6 @@ export function remarkAutoPhoto() {
           type: "mdxJsxFlowElement",
           name: "Photo",
           attributes: [
-            { type: "mdxJsxAttribute", name: "client:visible" },
             ...altAttribute,
             {
               type: "mdxJsxAttribute",
@@ -253,25 +263,25 @@ export function remarkAutoPhoto() {
 
     if (photoIndex > 0) {
       if (!hasPhotoImport) {
-        // Try to dynamically compute the path to Photo.tsx
-        let photoTsxPath = "../../src/components/Photo.tsx"; // default fallback
+        // Compute relative path to native Astro Photo component
+        let photoComponentPath = "../../src/components/Photo.astro";
 
         if (file?.path && file.cwd) {
-          const absolutePhotoTsx = path.join(
+          const absolutePhotoPath = path.join(
             file.cwd,
-            "src/components/Photo.tsx",
+            "src/components/Photo.astro",
           );
           let relPath = path.relative(
             path.dirname(file.path),
-            absolutePhotoTsx,
+            absolutePhotoPath,
           );
           if (!relPath.startsWith(".")) relPath = `./${relPath}`;
 
           // Replace backslashes with forward slashes for Windows (just in case)
-          photoTsxPath = relPath.split(path.sep).join("/");
+          photoComponentPath = relPath.split(path.sep).join("/");
         }
 
-        const importPhotoStmt = `import Photo from "${photoTsxPath}";`;
+        const importPhotoStmt = `import Photo from "${photoComponentPath}";`;
         const estree = {
           type: "Program",
           sourceType: "module",
@@ -286,8 +296,8 @@ export function remarkAutoPhoto() {
               ],
               source: {
                 type: "Literal",
-                value: photoTsxPath,
-                raw: `"${photoTsxPath}"`,
+                value: photoComponentPath,
+                raw: `"${photoComponentPath}"`,
               },
             },
           ],

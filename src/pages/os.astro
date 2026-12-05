@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import MacOSSimulation from "../components/MacOSSimulation.tsx";
 import OSLayout from "../layouts/OSLayout.astro";
+import { resolveLqAssetUrl } from "../utils/gallery-meta";
 
 // Async data fetch for the OS simulation
 async function getOSData() {
@@ -47,23 +48,29 @@ async function getOSData() {
               }
             }
 
+            const resolvedUrl = resolveLqAssetUrl(galleryName, f);
+            if (!resolvedUrl) return null;
+
             return {
               name: baseName.replace(/_/g, " ").toUpperCase(),
-              url: `/docs/${galleryName}/${f}`,
+              url: resolvedUrl,
               exif,
             };
           }),
         );
+        const validPhotos = photos.filter(
+          (p): p is NonNullable<typeof p> => p !== null,
+        );
 
         // Get directory title
         const title = galleryName.replace(/-/g, " ").toUpperCase();
-        const coverUrl = photos.length > 0 ? photos[0].url : "";
+        const coverUrl = validPhotos.length > 0 ? validPhotos[0].url : "";
 
         return {
           slug: galleryName,
           title,
           coverUrl,
-          photos,
+          photos: validPhotos,
         };
       }),
   );

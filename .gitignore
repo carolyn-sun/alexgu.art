@@ -7,7 +7,6 @@ dist
 
 # Generated files
 .astro
-.docusaurus
 .cache-loader
 
 # Misc
@@ -23,11 +22,5 @@ dist
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-
-#*lq.jpeg
-#*lg.jpg
-
-public/lqImages.json
-src/scripts/prepare.js
 
 .wrangler
