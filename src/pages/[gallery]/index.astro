@@ -1,6 +1,7 @@
 ---
 import fs from "node:fs/promises";
 import path from "node:path";
+import GalleryLightbox from "../../components/GalleryLightbox.astro";
 import Layout from "../../layouts/Layout.astro";
 import {
   getGalleries,
@@ -164,13 +165,15 @@ if (!Content) {
     }
   </div>
 
-  {
-    Content && (
-      <div class="prose max-w-none mt-12 md:mt-20">
-        <Content components={{ h1: () => null }} />
-      </div>
-    )
-  }
+    {
+      Content && (
+        <div class="prose max-w-none mt-12 md:mt-20">
+          <Content components={{ h1: () => null }} />
+        </div>
+      )
+    }
+
+    {Content && <GalleryLightbox />}
 
   {
     !Content && (

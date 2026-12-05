@@ -1,0 +1,283 @@
+---
+// Single native <dialog> fullscreen Lightbox shared by all <Photo /> figures on a gallery page.
+---
+
+<dialog
+  id="gallery-lightbox"
+  aria-label="Fullscreen photograph viewer"
+  class="gallery-lightbox"
+>
+  <div class="lightbox-shell">
+    <header class="lightbox-bar">
+      <div class="lightbox-meta">
+        <span class="lightbox-counter" data-lb-counter></span>
+        <span class="lightbox-caption" data-lb-caption></span>
+      </div>
+      <div class="lightbox-actions">
+        <button
+          type="button"
+          class="lightbox-btn"
+          data-lb-load-hq
+          hidden
+        >
+          Load Full-Res
+        </button>
+        <button
+          type="button"
+          class="lightbox-btn"
+          data-lb-zoom
+          aria-pressed="false"
+        >
+          Zoom 2×
+        </button>
+        <a
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lightbox-btn"
+          data-lb-original
+        >
+          Original <span aria-hidden="true">↗</span><span class="sr-only">
+            (opens in a new tab)</span
+          >
+        </a>
+        <button
+          type="button"
+          class="lightbox-btn lightbox-btn-close"
+          data-lb-close
+          aria-label="Close fullscreen viewer"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="lightbox-stage" data-lb-stage>
+      <button
+        type="button"
+        class="lightbox-nav lightbox-prev"
+        data-lb-prev
+        aria-label="Previous photograph"
+      >
+        <span aria-hidden="true">&larr;</span>
+      </button>
+
+      <div class="lightbox-viewport" data-lb-viewport>
+        <img src="" alt="" class="lightbox-img" data-lb-img draggable="false" />
+      </div>
+
+      <button
+        type="button"
+        class="lightbox-nav lightbox-next"
+        data-lb-next
+        aria-label="Next photograph"
+      >
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (() => {
+    const dialog = document.getElementById(
+      "gallery-lightbox",
+    ) as HTMLDialogElement | null;
+    if (!dialog) return;
+
+    const imgEl = dialog.querySelector<HTMLImageElement>("[data-lb-img]");
+    const counterEl = dialog.querySelector<HTMLElement>("[data-lb-counter]");
+    const captionEl = dialog.querySelector<HTMLElement>("[data-lb-caption]");
+    const zoomBtn = dialog.querySelector<HTMLButtonElement>("[data-lb-zoom]");
+    const loadHqBtn =
+      dialog.querySelector<HTMLButtonElement>("[data-lb-load-hq]");
+    const originalLink =
+      dialog.querySelector<HTMLAnchorElement>("[data-lb-original]");
+    const prevBtn = dialog.querySelector<HTMLButtonElement>("[data-lb-prev]");
+    const nextBtn = dialog.querySelector<HTMLButtonElement>("[data-lb-next]");
+    const closeBtn = dialog.querySelector<HTMLButtonElement>("[data-lb-close]");
+    const viewport = dialog.querySelector<HTMLElement>("[data-lb-viewport]");
+
+    if (!imgEl || !counterEl || !captionEl || !zoomBtn || !loadHqBtn || !originalLink || !prevBtn || !nextBtn || !closeBtn || !viewport) {
+      return;
+    }
+
+    let figures: HTMLElement[] = [];
+    let currentIdx = 0;
+    let zoomed = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    const setZoom = (next: boolean) => {
+      zoomed = next;
+      dialog.dataset.zoomed = String(next);
+      zoomBtn.setAttribute("aria-pressed", String(next));
+      zoomBtn.textContent = next ? "Fit Screen" : "Zoom 2×";
+      if (!next) {
+        viewport.scrollTo({ top: 0, left: 0 });
+      }
+    };
+
+    const renderCurrent = () => {
+      const fig = figures[currentIdx];
+      if (!fig) return;
+      setZoom(false);
+
+      const pageImg = fig.querySelector<HTMLImageElement>("[data-photo-img]");
+      const originalSrc = fig.dataset.photoSrc || "";
+      const lqipSrc = fig.dataset.photoLqip || pageImg?.src || "";
+      const isLoaded = fig.dataset.state === "loaded";
+      const alt = fig.dataset.photoAlt || pageImg?.alt || "Photograph";
+
+      imgEl.src = isLoaded && originalSrc ? originalSrc : lqipSrc;
+      imgEl.alt = alt;
+      counterEl.textContent = `${currentIdx + 1} / ${figures.length}`;
+      captionEl.textContent = alt;
+
+      if (originalSrc) {
+        originalLink.href = originalSrc;
+        originalLink.hidden = false;
+      } else {
+        originalLink.hidden = true;
+      }
+
+      const needsHq = Boolean(originalSrc) && !isLoaded;
+      loadHqBtn.hidden = !needsHq;
+      loadHqBtn.disabled = false;
+      loadHqBtn.textContent = "Load Full-Res";
+
+      prevBtn.disabled = currentIdx <= 0;
+      nextBtn.disabled = currentIdx >= figures.length - 1;
+    };
+
+    const openAt = (index: number) => {
+      figures = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-photo-figure]"),
+      );
+      if (figures.length === 0) return;
+      currentIdx = Math.max(0, Math.min(index, figures.length - 1));
+      renderCurrent();
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    };
+
+    const step = (delta: number) => {
+      const next = currentIdx + delta;
+      if (next < 0 || next >= figures.length) return;
+      currentIdx = next;
+      renderCurrent();
+    };
+
+    const loadFullResInLightbox = () => {
+      const fig = figures[currentIdx];
+      const originalSrc = fig?.dataset.photoSrc;
+      if (!fig || !originalSrc || fig.dataset.state === "loaded") return;
+
+      loadHqBtn.disabled = true;
+      loadHqBtn.textContent = "Loading...";
+
+      const loader = new Image();
+      loader.onload = () => {
+        const pageImg = fig.querySelector<HTMLImageElement>("[data-photo-img]");
+        const pageTrigger = fig.querySelector<HTMLButtonElement>(
+          "[data-photo-trigger]",
+        );
+        if (pageImg) pageImg.src = originalSrc;
+        fig.dataset.state = "loaded";
+        pageTrigger?.remove();
+
+        if (figures[currentIdx] === fig) {
+          imgEl.src = originalSrc;
+          loadHqBtn.hidden = true;
+        }
+      };
+      loader.onerror = () => {
+        if (figures[currentIdx] === fig) {
+          loadHqBtn.disabled = false;
+          loadHqBtn.textContent = "Retry Full-Res";
+        }
+      };
+      loader.src = originalSrc;
+    };
+
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const lbTrigger = target.closest<HTMLButtonElement>(
+        "[data-photo-lightbox]",
+      );
+      if (!lbTrigger) return;
+      const fig = lbTrigger.closest<HTMLElement>("[data-photo-figure]");
+      if (!fig) return;
+      const all = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-photo-figure]"),
+      );
+      const idx = all.indexOf(fig);
+      if (idx >= 0) openAt(idx);
+    });
+
+    prevBtn.addEventListener("click", () => step(-1));
+    nextBtn.addEventListener("click", () => step(1));
+    closeBtn.addEventListener("click", () => dialog.close());
+    zoomBtn.addEventListener("click", () => setZoom(!zoomed));
+    loadHqBtn.addEventListener("click", loadFullResInLightbox);
+    imgEl.addEventListener("click", () => setZoom(!zoomed));
+
+    viewport.addEventListener("click", (event) => {
+      if (event.target === viewport) {
+        dialog.close();
+      }
+    });
+
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        step(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        step(1);
+      } else if (event.key === "+" || event.key === "=" || event.key === "z") {
+        event.preventDefault();
+        setZoom(!zoomed);
+      } else if (event.key === "0") {
+        event.preventDefault();
+        setZoom(false);
+      }
+    });
+
+    viewport.addEventListener(
+      "touchstart",
+      (e) => {
+        if (zoomed || e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+
+    viewport.addEventListener(
+      "touchend",
+      (e) => {
+        if (zoomed || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          step(dx < 0 ? 1 : -1);
+        }
+      },
+      { passive: true },
+    );
+
+    dialog.addEventListener("close", () => {
+      setZoom(false);
+      const fig = figures[currentIdx];
+      if (!fig) return;
+      const focusTarget =
+        fig.querySelector<HTMLButtonElement>("[data-photo-lightbox]") ??
+        fig.querySelector<HTMLButtonElement>("[data-photo-trigger]") ??
+        fig;
+      focusTarget.focus({ preventScroll: true });
+    });
+  })();
+</script>

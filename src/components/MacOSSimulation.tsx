@@ -34,6 +34,7 @@ const MenuBarClock: React.FC = () => {
 const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
   const [windows, setWindows] = useState<WindowState[]>([]);
   const maxZRef = useRef(100);
+  const workspaceRef = useRef<HTMLElement | null>(null);
 
   const allowedImageUrls = useMemo(
     () => new Set(galleries.flatMap((g) => g.photos.map((p) => p.url))),
@@ -233,7 +234,10 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
         </header>
 
         {/* 2. Desktop Workspace */}
-        <main className="flex-1 relative mt-8 pointer-events-none overflow-auto">
+        <main
+          ref={workspaceRef}
+          className="flex-1 relative mt-8 mb-16 pointer-events-none overflow-auto"
+        >
           <h1 className="sr-only">
             OS X Aqua Classic — Alexander Gu Photography Portfolio
           </h1>
@@ -286,6 +290,7 @@ const MacOSSimulation: React.FC<{ galleries: Gallery[] }> = ({ galleries }) => {
                   {...win}
                   onClose={onClose}
                   onFocus={onFocus}
+                  constraintsRef={workspaceRef}
                 />
               ))}
             </AnimatePresence>

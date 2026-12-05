@@ -1,5 +1,5 @@
 ---
-import Flow from "../components/Flow.tsx";
+import Flow from "../components/Flow.astro";
 import Layout from "../layouts/Layout.astro";
 import { getGalleries, pickDefaultOgImage } from "../utils/gallery-meta";
 
@@ -7,6 +7,7 @@ const galleries = await getGalleries();
 const homeOgImage = pickDefaultOgImage(galleries);
 const homeDescription =
   "Alexander Gu's photography portfolio and archive — selected series on film and digital, from daily photos to photo trips and exhibitions.";
+const hasFeaturedFirst = galleries.length % 2 === 1 && galleries.length > 1;
 ---
 
 <Layout
@@ -14,85 +15,123 @@ const homeDescription =
   description={homeDescription}
   ogImage={homeOgImage ?? undefined}
 >
-  <div class="mb-20 md:mb-32">
-    <Flow client:load />
-    <div
-      class="mt-12 md:mt-20 bg-zinc-100/60 dark:bg-zinc-900/25 border border-zinc-200/70 dark:border-zinc-800/60 rounded-3xl p-8 md:p-14 text-center backdrop-blur-sm"
+  <div class="mb-14 md:mb-24">
+    <Flow galleries={galleries} />
+
+    <section
+      aria-labelledby="gallery-guide-heading"
+      class="mt-8 md:mt-12 bg-zinc-100/60 dark:bg-zinc-900/30 border border-zinc-200/70 dark:border-zinc-800/60 rounded-2xl px-6 py-5 md:px-8 md:py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-8 backdrop-blur-sm"
     >
-      <h2
-        class="text-2xl md:text-3xl font-black tracking-tight mb-5 uppercase text-zinc-900 dark:text-zinc-50"
-        style="font-family: 'Saira Variable', sans-serif"
-      >
-        Guide to the Gallery
-      </h2>
-      <p
-        class="text-zinc-600 dark:text-zinc-400 font-medium max-w-2xl mx-auto leading-relaxed text-base md:text-lg"
-      >
-        To optimize the browsing experience, photos are loaded as low-resolution
-        thumbnails by default.
-        <br />
-        <strong
-          class="text-zinc-900 dark:text-zinc-100 font-black mt-4 inline-block tracking-wide uppercase text-xs md:text-sm"
-          >Click or tap any photo for full resolution.</strong
+      <div class="space-y-1.5">
+        <h2
+          id="gallery-guide-heading"
+          class="text-sm md:text-base font-black tracking-wide uppercase text-zinc-900 dark:text-zinc-50"
+          style="font-family: 'Saira Variable', sans-serif"
         >
-      </p>
-      <div class="mt-8 flex flex-col items-center gap-2">
-        <span
-          aria-hidden="true"
-          class="text-zinc-500 dark:text-zinc-500 font-black text-xl">...</span
+          Guide to the Gallery
+        </h2>
+        <p
+          class="text-zinc-600 dark:text-zinc-400 font-medium leading-relaxed text-sm md:text-base"
         >
-        <a
-          href="/me"
-          class="inline-block tracking-[0.22em] text-xs font-black uppercase text-zinc-900 dark:text-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors border-b-2 border-zinc-400 dark:border-zinc-600 hover:border-current pb-1"
-          >Alexander Gu</a
-        >
+          Photos load as fast previews by default.{" "}
+          <strong class="text-zinc-900 dark:text-zinc-100 font-bold"
+            >Click or tap any photograph for full resolution &amp; fullscreen
+            lightbox.</strong
+          >
+        </p>
       </div>
-    </div>
+      <a
+        href="/me"
+        class="shrink-0 self-start md:self-center tracking-[0.18em] text-xs font-black uppercase text-zinc-900 dark:text-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors border-b-2 border-zinc-400 dark:border-zinc-600 hover:border-current pb-1"
+        >About Alexander Gu <span aria-hidden="true">&rarr;</span></a
+      >
+    </section>
   </div>
 
-  <div class="flex items-center gap-6 mb-10 md:mb-16 overflow-hidden">
-    <div aria-hidden="true" class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1"></div>
+  <div class="flex items-center gap-6 mb-10 md:mb-14 overflow-hidden">
+    <div aria-hidden="true" class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1">
+    </div>
     <h2
       class="text-xs font-black tracking-[0.28em] md:tracking-[0.35em] uppercase text-zinc-600 dark:text-zinc-400 shrink-0"
       style="font-family: 'Montserrat Variable', sans-serif"
     >
-      Selected Series
+      Selected Series ({galleries.length})
     </h2>
-    <div aria-hidden="true" class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1"></div>
+    <div aria-hidden="true" class="h-px bg-zinc-200 dark:bg-zinc-800 flex-1">
+    </div>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 lg:gap-16">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 lg:gap-12">
     {
-      galleries.map(({ slug, title, coverUrl }) => (
-        <a
-          href={`/${slug}`}
-          class="group relative block aspect-[16/10] overflow-hidden rounded-3xl bg-zinc-200 dark:bg-zinc-900 shadow-2xl transition-all duration-700 hover:-translate-y-2 border border-black/5 dark:border-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
-        >
-          <div class="absolute inset-0 z-0">
-            {coverUrl && (
-              <img
-                src={coverUrl}
-                alt=""
-                class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 group-hover:blur-[2px]"
-                loading="lazy"
-              />
-            )}
-          </div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10 opacity-85 group-hover:opacity-95 transition-opacity duration-700" />
-          <div class="absolute inset-x-0 bottom-0 z-20 p-6 sm:p-8 md:p-10 flex flex-col justify-end h-full">
-            <h3
-              class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white tracking-tight uppercase mb-2 leading-[0.95] drop-shadow-sm"
-              style="font-family: 'Saira Variable', sans-serif"
+      galleries.map(
+        ({ slug, title, description, formattedDate, photoCount, coverUrl }, idx) => {
+          const isFeatured = hasFeaturedFirst && idx === 0;
+          const metaParts = [
+            isFeatured ? "Latest" : null,
+            formattedDate,
+            photoCount > 0
+              ? `${photoCount} ${photoCount === 1 ? "Photo" : "Photos"}`
+              : null,
+          ].filter(Boolean);
+
+          return (
+            <a
+              href={`/${slug}`}
+              class:list={[
+                "group relative block overflow-hidden rounded-3xl bg-zinc-200 dark:bg-zinc-900 shadow-2xl transition-all duration-700 hover:-translate-y-1.5 border border-black/5 dark:border-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100",
+                isFeatured
+                  ? "md:col-span-2 aspect-[16/10] md:aspect-[21/9]"
+                  : "aspect-[16/10]",
+              ]}
             >
-              {title}
-            </h3>
-            <div class="flex items-center gap-3 text-zinc-200 text-xs tracking-[0.18em] uppercase font-black opacity-90 translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:-translate-x-4 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:translate-x-0 transition-all duration-500 ease-out">
-              <span>Explore Series</span>
-              <div aria-hidden="true" class="w-10 md:w-12 h-px bg-current" />
-            </div>
-          </div>
-        </a>
-      ))
+              <div class="absolute inset-0 z-0">
+                {coverUrl && (
+                  <img
+                    src={coverUrl}
+                    alt=""
+                    class="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+                    loading={isFeatured ? "eager" : "lazy"}
+                    decoding="async"
+                  />
+                )}
+              </div>
+              <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10 z-10 opacity-85 group-hover:opacity-95 transition-opacity duration-700" />
+              <div class="absolute inset-x-0 bottom-0 z-20 p-6 sm:p-8 md:p-10 flex flex-col justify-end h-full">
+                {metaParts.length > 0 && (
+                  <p class="text-xs font-bold uppercase tracking-[0.18em] text-zinc-200/95 mb-2.5">
+                    {metaParts.join(" · ")}
+                  </p>
+                )}
+                <h3
+                  class:list={[
+                    "font-black text-white tracking-tight uppercase mb-2 leading-[0.95] drop-shadow-sm",
+                    isFeatured
+                      ? "text-3xl sm:text-4xl md:text-5xl lg:text-6xl max-w-4xl"
+                      : "text-2xl sm:text-3xl md:text-4xl",
+                  ]}
+                  style="font-family: 'Saira Variable', sans-serif"
+                >
+                  {title}
+                </h3>
+                {description && (
+                  <p
+                    class:list={[
+                      "text-zinc-200/90 text-sm leading-relaxed mb-3 line-clamp-2",
+                      isFeatured ? "max-w-2xl" : "max-w-lg hidden sm:block",
+                    ]}
+                  >
+                    {description}
+                  </p>
+                )}
+                <div class="flex items-center gap-3 text-zinc-100 text-xs tracking-[0.18em] uppercase font-black opacity-95 translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:-translate-x-3 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:translate-x-0 transition-all duration-500 ease-out">
+                  <span>Explore Series</span>
+                  <div aria-hidden="true" class="w-10 md:w-12 h-px bg-current" />
+                </div>
+              </div>
+            </a>
+          );
+        },
+      )
     }
   </div>
 </Layout>
