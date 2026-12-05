@@ -1,0 +1,193 @@
+---
+import { type GalleryMeta, getLqPhotosForSlug } from "../utils/gallery-meta";
+
+interface Props {
+  galleries: GalleryMeta[];
+}
+
+const { galleries } = Astro.props;
+
+const COLUMN_COUNT = 4;
+const IMAGE_COUNT = 16;
+
+function aspectRatioFor(colIdx: number, itemIdx: number): string {
+  const mod = (colIdx + itemIdx) % 3;
+  return mod === 0 ? "3/4" : mod === 1 ? "1/1" : "4/3";
+}
+
+interface FlowTile {
+  url: string;
+  slug: string;
+  title: string;
+}
+
+// Curate an initial SSR selection evenly across all series so every gallery is
+// represented on first paint with instant LCP and zero client JS required.
+const picked: FlowTile[] = [];
+const perGalleryOffsets = new Map<string, number>();
+
+while (picked.length < IMAGE_COUNT && galleries.length > 0) {
+  let addedAny = false;
+  for (const g of galleries) {
+    if (picked.length >= IMAGE_COUNT) break;
+    const pool = getLqPhotosForSlug(g.slug);
+    if (pool.length === 0) continue;
+    const round = perGalleryOffsets.get(g.slug) ?? 0;
+    // Spread picks across the gallery rather than taking consecutive frames.
+    const step = Math.max(1, Math.floor(pool.length / 4));
+    const idx = round * step;
+    if (idx < pool.length) {
+      picked.push({ url: pool[idx], slug: g.slug, title: g.title });
+      perGalleryOffsets.set(g.slug, round + 1);
+      addedAny = true;
+    }
+  }
+  if (!addedAny) break;
+}
+
+const columns: FlowTile[][] = Array.from({ length: COLUMN_COUNT }, () => []);
+picked.forEach((tile, i) => {
+  columns[i % COLUMN_COUNT].push(tile);
+});
+
+const titleMap = Object.fromEntries(galleries.map((g) => [g.slug, g.title]));
+---
+
+<section aria-label="Featured photographs preview" class="relative">
+  <div
+    data-flow-grid
+    data-title-map={JSON.stringify(titleMap)}
+    class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 p-3 md:p-8 bg-zinc-100/40 dark:bg-white/[0.02] backdrop-blur-2xl rounded-[2rem] md:rounded-[3rem] border border-black/[0.04] dark:border-white/[0.04] shadow-[0_24px_80px_-24px_rgba(0,0,0,0.1)]"
+  >
+    {
+      columns.map((col, idx) => (
+        <div
+          class={`flex-1 flex flex-col gap-3 md:gap-6 ${idx % 2 === 1 ? "mt-6 md:mt-10" : ""} ${idx >= 2 ? "hidden md:flex" : ""}`}
+        >
+          {col.map((tile, i) => (
+            <a
+              href={`/${tile.slug}`}
+              data-flow-tile
+              aria-label={`View ${tile.title} series`}
+              class="group relative block w-full overflow-hidden rounded-[1.25rem] md:rounded-[2rem] bg-zinc-200 dark:bg-zinc-900 shadow-sm border border-black/5 dark:border-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
+              style={`aspect-ratio: ${aspectRatioFor(idx, i)};`}
+            >
+              <img
+                src={tile.url}
+                alt=""
+                loading={i === 0 ? "eager" : "lazy"}
+                fetchpriority={i === 0 && idx < 2 ? "high" : undefined}
+                decoding="async"
+                data-flow-img
+                class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              <span
+                aria-hidden="true"
+                data-flow-label
+                class="pointer-events-none absolute inset-x-0 bottom-0 px-3 py-2.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white text-xs font-bold tracking-wide truncate opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300"
+              >
+                {tile.title}
+              </span>
+            </a>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="mt-4 flex justify-end">
+    <button
+      type="button"
+      data-flow-shuffle
+      class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer"
+    >
+      <svg
+        aria-hidden="true"
+        class="w-3.5 h-3.5"
+        viewBox="0 0 16 16"
+        fill="none"
+      >
+        <path
+          d="M2.5 4.5h2.2c1.2 0 2 .6 2.8 1.9l1 1.7c.8 1.3 1.6 1.9 2.8 1.9h2.2m0 0-1.8-1.8m1.8 1.8-1.8 1.8M2.5 11.5h2.2c1.2 0 2-.6 2.8-1.9l1-1.7c.8-1.3 1.6-1.9 2.8-1.9h2.2m0 0-1.8-1.8m1.8 1.8-1.8 1.8"
+          stroke="currentColor"
+          stroke-width="1.35"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span>Shuffle Preview</span>
+    </button>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const grid = document.querySelector<HTMLElement>("[data-flow-grid]");
+    const shuffleBtn =
+      document.querySelector<HTMLButtonElement>("[data-flow-shuffle]");
+    if (!grid || !shuffleBtn) return;
+
+    const titleMap: Record<string, string> = (() => {
+      try {
+        return JSON.parse(grid.dataset.titleMap || "{}");
+      } catch {
+        return {};
+      }
+    })();
+
+    let cachedPool: Array<{ u: string; s: string }> | null = null;
+
+    const shuffleArray = <T,>(arr: readonly T[]): T[] => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    const loadPool = async (): Promise<Array<{ u: string; s: string }>> => {
+      if (cachedPool) return cachedPool;
+      const res = await fetch("/flow-pool.json");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: unknown = await res.json();
+      if (!Array.isArray(data)) return [];
+      cachedPool = data.filter(
+        (item): item is { u: string; s: string } =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as { u?: unknown }).u === "string" &&
+          typeof (item as { s?: unknown }).s === "string",
+      );
+      return cachedPool;
+    };
+
+    shuffleBtn.addEventListener("click", async () => {
+      const tiles = Array.from(
+        grid.querySelectorAll<HTMLAnchorElement>("[data-flow-tile]"),
+      );
+      if (tiles.length === 0) return;
+
+      shuffleBtn.disabled = true;
+      try {
+        const pool = await loadPool();
+        const picked = shuffleArray(pool).slice(0, tiles.length);
+        picked.forEach((item, idx) => {
+          const tile = tiles[idx];
+          if (!tile) return;
+          const title = titleMap[item.s] ?? item.s;
+          tile.href = `/${item.s}`;
+          tile.setAttribute("aria-label", `View ${title} series`);
+          const img = tile.querySelector<HTMLImageElement>("[data-flow-img]");
+          if (img) img.src = item.u;
+          const label = tile.querySelector<HTMLElement>("[data-flow-label]");
+          if (label) label.textContent = title;
+        });
+      } catch (err) {
+        console.error("Failed to shuffle flow preview:", err);
+      } finally {
+        shuffleBtn.disabled = false;
+      }
+    });
+  })();
+</script>
