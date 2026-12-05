@@ -21,23 +21,22 @@ interface FlowTile {
   title: string;
 }
 
-// Curate an initial SSR selection evenly across all series so every gallery is
-// represented on first paint with instant LCP and zero client JS required.
-const picked: FlowTile[] = [];
+// Curated fallback spread evenly across all galleries (used for <noscript>
+// and as offline fallback if /flow-pool.json cannot be fetched).
+const fallbackTiles: FlowTile[] = [];
 const perGalleryOffsets = new Map<string, number>();
 
-while (picked.length < IMAGE_COUNT && galleries.length > 0) {
+while (fallbackTiles.length < IMAGE_COUNT && galleries.length > 0) {
   let addedAny = false;
   for (const g of galleries) {
-    if (picked.length >= IMAGE_COUNT) break;
+    if (fallbackTiles.length >= IMAGE_COUNT) break;
     const pool = getLqPhotosForSlug(g.slug);
     if (pool.length === 0) continue;
     const round = perGalleryOffsets.get(g.slug) ?? 0;
-    // Spread picks across the gallery rather than taking consecutive frames.
     const step = Math.max(1, Math.floor(pool.length / 4));
     const idx = round * step;
     if (idx < pool.length) {
-      picked.push({ url: pool[idx], slug: g.slug, title: g.title });
+      fallbackTiles.push({ url: pool[idx], slug: g.slug, title: g.title });
       perGalleryOffsets.set(g.slug, round + 1);
       addedAny = true;
     }
@@ -46,17 +45,19 @@ while (picked.length < IMAGE_COUNT && galleries.length > 0) {
 }
 
 const columns: FlowTile[][] = Array.from({ length: COLUMN_COUNT }, () => []);
-picked.forEach((tile, i) => {
+fallbackTiles.forEach((tile, i) => {
   columns[i % COLUMN_COUNT].push(tile);
 });
 
 const titleMap = Object.fromEntries(galleries.map((g) => [g.slug, g.title]));
+const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
 ---
 
 <section aria-label="Featured photographs preview" class="relative">
   <div
     data-flow-grid
     data-title-map={JSON.stringify(titleMap)}
+    data-fallback-pool={JSON.stringify(fallbackPool)}
     class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 p-3 md:p-8 bg-zinc-100/40 dark:bg-white/[0.02] backdrop-blur-2xl rounded-[2rem] md:rounded-[3rem] border border-black/[0.04] dark:border-white/[0.04] shadow-[0_24px_80px_-24px_rgba(0,0,0,0.1)]"
   >
     {
@@ -68,23 +69,32 @@ const titleMap = Object.fromEntries(galleries.map((g) => [g.slug, g.title]));
             <a
               href={`/${tile.slug}`}
               data-flow-tile
+              data-col={idx}
+              data-row={i}
+              data-ready="false"
               aria-label={`View ${tile.title} series`}
-              class="group relative block w-full overflow-hidden rounded-[1.25rem] md:rounded-[2rem] bg-zinc-200 dark:bg-zinc-900 shadow-sm border border-black/5 dark:border-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
+              class="flow-tile group relative block w-full overflow-hidden rounded-[1.25rem] md:rounded-[2rem] bg-zinc-200/80 dark:bg-zinc-900/90 shadow-sm border border-black/5 dark:border-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
               style={`aspect-ratio: ${aspectRatioFor(idx, i)};`}
             >
               <img
-                src={tile.url}
                 alt=""
-                loading={i === 0 ? "eager" : "lazy"}
-                fetchpriority={i === 0 && idx < 2 ? "high" : undefined}
                 decoding="async"
                 data-flow-img
-                class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                class="flow-img flow-img-base"
               />
+              <noscript>
+                <img
+                  src={tile.url}
+                  alt=""
+                  loading={i === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                  class="absolute inset-0 w-full h-full object-cover"
+                />
+              </noscript>
               <span
                 aria-hidden="true"
                 data-flow-label
-                class="pointer-events-none absolute inset-x-0 bottom-0 px-3 py-2.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white text-xs font-bold tracking-wide truncate opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300"
+                class="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 py-2.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white text-xs font-bold tracking-wide truncate opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300"
               >
                 {tile.title}
               </span>
@@ -99,11 +109,12 @@ const titleMap = Object.fromEntries(galleries.map((g) => [g.slug, g.title]));
     <button
       type="button"
       data-flow-shuffle
-      class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer"
+      class="flow-shuffle-btn inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 disabled:opacity-65 disabled:cursor-wait transition-colors cursor-pointer"
     >
       <svg
         aria-hidden="true"
-        class="w-3.5 h-3.5"
+        data-flow-shuffle-icon
+        class="flow-shuffle-icon w-3.5 h-3.5"
         viewBox="0 0 16 16"
         fill="none"
       >
@@ -115,7 +126,7 @@ const titleMap = Object.fromEntries(galleries.map((g) => [g.slug, g.title]));
           stroke-linejoin="round"
         />
       </svg>
-      <span>Shuffle Preview</span>
+      <span data-flow-shuffle-text>Shuffle Preview</span>
     </button>
   </div>
 </section>
@@ -125,17 +136,39 @@ const titleMap = Object.fromEntries(galleries.map((g) => [g.slug, g.title]));
     const grid = document.querySelector<HTMLElement>("[data-flow-grid]");
     const shuffleBtn =
       document.querySelector<HTMLButtonElement>("[data-flow-shuffle]");
+    const shuffleText =
+      shuffleBtn?.querySelector<HTMLElement>("[data-flow-shuffle-text]");
     if (!grid || !shuffleBtn) return;
 
-    const titleMap: Record<string, string> = (() => {
-      try {
-        return JSON.parse(grid.dataset.titleMap || "{}");
-      } catch {
-        return {};
-      }
-    })();
+    interface PoolItem {
+      u: string;
+      s: string;
+    }
 
-    let cachedPool: Array<{ u: string; s: string }> | null = null;
+    const parseJson = <T,>(raw: string | undefined, fallback: T): T => {
+      try {
+        return raw ? (JSON.parse(raw) as T) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+
+    const titleMap = parseJson<Record<string, string>>(
+      grid.dataset.titleMap,
+      {},
+    );
+    const fallbackPool = parseJson<PoolItem[]>(grid.dataset.fallbackPool, []);
+
+    const tiles = Array.from(
+      grid.querySelectorAll<HTMLAnchorElement>("[data-flow-tile]"),
+    );
+    if (tiles.length === 0) return;
+
+    let cachedPool: PoolItem[] | null = null;
+    let isShuffling = false;
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
 
     const shuffleArray = <T,>(arr: readonly T[]): T[] => {
       const copy = [...arr];
@@ -146,48 +179,239 @@ const titleMap = Object.fromEntries(galleries.map((g) => [g.slug, g.title]));
       return copy;
     };
 
-    const loadPool = async (): Promise<Array<{ u: string; s: string }>> => {
-      if (cachedPool) return cachedPool;
-      const res = await fetch("/flow-pool.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: unknown = await res.json();
-      if (!Array.isArray(data)) return [];
-      cachedPool = data.filter(
-        (item): item is { u: string; s: string } =>
-          typeof item === "object" &&
-          item !== null &&
-          typeof (item as { u?: unknown }).u === "string" &&
-          typeof (item as { s?: unknown }).s === "string",
+    // Pick `count` items that never reuse any currently displayed URL and
+    // spread picks across all galleries so every shuffle feels richly varied.
+    const pickBalancedRandom = (
+      pool: readonly PoolItem[],
+      excludeUrls: ReadonlySet<string>,
+      count: number,
+    ): PoolItem[] => {
+      const fresh = pool.filter((item) => !excludeUrls.has(item.u));
+      const source = fresh.length >= count ? fresh : pool;
+
+      const bySlug = new Map<string, PoolItem[]>();
+      for (const item of source) {
+        const list = bySlug.get(item.s) ?? [];
+        list.push(item);
+        bySlug.set(item.s, list);
+      }
+
+      const buckets = shuffleArray(Array.from(bySlug.values())).map((items) =>
+        shuffleArray(items),
       );
-      return cachedPool;
+      const result: PoolItem[] = [];
+      let round = 0;
+
+      while (result.length < count) {
+        let added = false;
+        for (const bucket of buckets) {
+          if (result.length >= count) break;
+          if (round < bucket.length) {
+            result.push(bucket[round]);
+            added = true;
+          }
+        }
+        if (!added) break;
+        round++;
+      }
+
+      return shuffleArray(result);
     };
 
-    shuffleBtn.addEventListener("click", async () => {
-      const tiles = Array.from(
-        grid.querySelectorAll<HTMLAnchorElement>("[data-flow-tile]"),
-      );
-      if (tiles.length === 0) return;
+    const loadPool = async (): Promise<PoolItem[]> => {
+      if (cachedPool) return cachedPool;
+      try {
+        const res = await fetch("/flow-pool.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data: unknown = await res.json();
+        if (Array.isArray(data)) {
+          const valid = data.filter(
+            (item): item is PoolItem =>
+              typeof item === "object" &&
+              item !== null &&
+              typeof (item as { u?: unknown }).u === "string" &&
+              typeof (item as { s?: unknown }).s === "string",
+          );
+          if (valid.length > 0) {
+            cachedPool = valid;
+            return cachedPool;
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch /flow-pool.json, using fallback:", err);
+      }
+      return fallbackPool;
+    };
 
-      shuffleBtn.disabled = true;
+    const preloadImage = (url: string, timeoutMs = 4000): Promise<boolean> =>
+      new Promise((resolve) => {
+        const img = new Image();
+        let settled = false;
+        const finish = (ok: boolean) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(ok);
+        };
+        const timer = window.setTimeout(() => finish(false), timeoutMs);
+        img.decoding = "async";
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(
+              () => finish(true),
+              () => finish(true),
+            );
+          } else {
+            finish(true);
+          }
+        };
+        img.onerror = () => finish(false);
+        img.src = url;
+      });
+
+    const isTileVisible = (tile: HTMLElement): boolean =>
+      tile.offsetParent !== null;
+
+    const updateTileMeta = (tile: HTMLAnchorElement, item: PoolItem) => {
+      const title = titleMap[item.s] ?? item.s;
+      tile.href = `/${item.s}`;
+      tile.dataset.currentUrl = item.u;
+      tile.setAttribute("aria-label", `View ${title} series`);
+      const label = tile.querySelector<HTMLElement>("[data-flow-label]");
+      if (label) label.textContent = title;
+    };
+
+    const transitionTile = (
+      tile: HTMLAnchorElement,
+      item: PoolItem,
+      delayMs: number,
+      instant: boolean,
+    ): Promise<void> =>
+      new Promise((resolve) => {
+        const baseImg = tile.querySelector<HTMLImageElement>("[data-flow-img]");
+        if (!baseImg) {
+          resolve();
+          return;
+        }
+
+        const isInitial = tile.dataset.ready !== "true";
+        updateTileMeta(tile, item);
+
+        if (instant) {
+          baseImg.src = item.u;
+          tile.dataset.ready = "true";
+          resolve();
+          return;
+        }
+
+        if (isInitial) {
+          baseImg.src = item.u;
+          window.setTimeout(() => {
+            tile.dataset.ready = "true";
+            resolve();
+          }, delayMs);
+          return;
+        }
+
+        // Remove any lingering overlay from an interrupted transition.
+        tile
+          .querySelectorAll<HTMLImageElement>("[data-flow-incoming]")
+          .forEach((el) => el.remove());
+
+        const incoming = document.createElement("img");
+        incoming.src = item.u;
+        incoming.alt = "";
+        incoming.decoding = "async";
+        incoming.dataset.flowIncoming = "true";
+        incoming.className = "flow-img flow-img-incoming";
+        baseImg.insertAdjacentElement("afterend", incoming);
+
+        window.setTimeout(() => {
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              incoming.classList.add("is-visible");
+            });
+          });
+
+          let finished = false;
+          const finalize = () => {
+            if (finished) return;
+            finished = true;
+            baseImg.src = item.u;
+            incoming.remove();
+            resolve();
+          };
+
+          incoming.addEventListener("transitionend", finalize, { once: true });
+          window.setTimeout(finalize, 850);
+        }, delayMs);
+      });
+
+    const runShuffle = async (isInitialLoad: boolean) => {
+      if (isShuffling) return;
+      isShuffling = true;
+
+      if (!isInitialLoad) {
+        shuffleBtn.disabled = true;
+        shuffleBtn.dataset.shuffling = "true";
+        shuffleBtn.setAttribute("aria-busy", "true");
+        if (shuffleText) shuffleText.textContent = "Shuffling...";
+      }
+
       try {
         const pool = await loadPool();
-        const picked = shuffleArray(pool).slice(0, tiles.length);
+        if (pool.length === 0) return;
+
+        const currentUrls = new Set(
+          tiles
+            .map((t) => t.dataset.currentUrl)
+            .filter((u): u is string => Boolean(u)),
+        );
+
+        const picked = pickBalancedRandom(pool, currentUrls, tiles.length);
+        const visibleTasks: Promise<boolean>[] = [];
+
+        // Preload and decode all visible tiles in parallel before starting the
+        // wave transition so no tile snaps awkwardly or lags behind.
+        picked.forEach((item, idx) => {
+          const tile = tiles[idx];
+          if (tile && isTileVisible(tile)) {
+            visibleTasks.push(preloadImage(item.u));
+          }
+        });
+
+        await Promise.all(visibleTasks);
+
+        const instant = reducedMotionQuery.matches;
+        const transitionPromises: Promise<void>[] = [];
+
         picked.forEach((item, idx) => {
           const tile = tiles[idx];
           if (!tile) return;
-          const title = titleMap[item.s] ?? item.s;
-          tile.href = `/${item.s}`;
-          tile.setAttribute("aria-label", `View ${title} series`);
-          const img = tile.querySelector<HTMLImageElement>("[data-flow-img]");
-          if (img) img.src = item.u;
-          const label = tile.querySelector<HTMLElement>("[data-flow-label]");
-          if (label) label.textContent = title;
+          const col = Number(tile.dataset.col ?? 0);
+          const row = Number(tile.dataset.row ?? 0);
+          const visible = isTileVisible(tile);
+          const delayMs = visible && !instant ? (col + row) * 45 : 0;
+          transitionPromises.push(
+            transitionTile(tile, item, delayMs, instant || !visible),
+          );
         });
-      } catch (err) {
-        console.error("Failed to shuffle flow preview:", err);
+
+        await Promise.all(transitionPromises);
       } finally {
+        isShuffling = false;
         shuffleBtn.disabled = false;
+        delete shuffleBtn.dataset.shuffling;
+        shuffleBtn.removeAttribute("aria-busy");
+        if (shuffleText) shuffleText.textContent = "Shuffle Preview";
       }
+    };
+
+    shuffleBtn.addEventListener("click", () => {
+      void runShuffle(false);
     });
+
+    // Randomize on every page visit / refresh.
+    void runShuffle(true);
   })();
 </script>
