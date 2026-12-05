@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion, useDragControls } from "framer-motion";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { SITE_URL } from "../../utils/site-config";
@@ -8,6 +8,7 @@ import type { Gallery, Photo, WindowState } from "./types";
 interface WindowProps extends WindowState {
   onClose: (id: string) => void;
   onFocus: (id: string) => void;
+  constraintsRef: React.RefObject<HTMLElement | null>;
 }
 
 const MacOSWindow: React.FC<WindowProps> = ({
@@ -19,7 +20,9 @@ const MacOSWindow: React.FC<WindowProps> = ({
   onClose,
   onFocus,
   initialPos,
+  constraintsRef,
 }) => {
+  const dragControls = useDragControls();
   const [size, setSize] = useState({
     width:
       type === "preview"
@@ -90,6 +93,10 @@ const MacOSWindow: React.FC<WindowProps> = ({
       animate={{ scale: 1, opacity: 1 }}
       exit={{ scale: 0.94, opacity: 0 }}
       drag={!isResizing}
+      dragControls={dragControls}
+      dragListener={false}
+      dragConstraints={constraintsRef}
+      dragElastic={0}
       dragMomentum={false}
       onPointerDown={() => onFocus(id)}
       onKeyDown={(e) => {
@@ -112,8 +119,14 @@ const MacOSWindow: React.FC<WindowProps> = ({
       }}
       className="bg-[#dfdfdf] shadow-[0_30px_70px_rgba(0,0,0,0.5)] border border-[#777] rounded-t-xl flex flex-col pointer-events-auto overflow-hidden"
     >
-      {/* 2000s Aqua Title Bar - Brushed Metal style */}
-      <div className="h-8 flex items-center px-3 gap-2 bg-gradient-to-b from-[#f6f6f6] via-[#d1d1d1] to-[#a5a5a5] rounded-t-xl border-b border-[#666] cursor-default select-none relative shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+      {/* 2000s Aqua Title Bar - Brushed Metal style (drag handle only) */}
+      <div
+        onPointerDown={(e) => {
+          if ((e.target as Element).closest("button")) return;
+          dragControls.start(e);
+        }}
+        className="h-8 flex items-center px-3 gap-2 bg-gradient-to-b from-[#f6f6f6] via-[#d1d1d1] to-[#a5a5a5] rounded-t-xl border-b border-[#666] cursor-grab active:cursor-grabbing select-none touch-none relative shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
+      >
         <div className="flex gap-1.5 z-10 px-1">
           <button
             type="button"

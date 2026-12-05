@@ -112,6 +112,17 @@ const BrowserView: React.FC<{ initialUrl: string }> = ({ initialUrl }) => {
             ↻
           </span>
         </button>
+        <a
+          href={currentUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open current URL in a new tab"
+          title="Open in new tab (use if site blocks embedding)"
+          className="shrink-0 h-7 px-2.5 rounded border border-[#767676] bg-white flex items-center gap-1 text-xs font-bold text-[#3855a2] hover:bg-gray-50 active:bg-gray-100 shadow-sm transition-colors no-underline"
+        >
+          <span>Open</span>
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
       {/* Browser Content */}
       <div className="flex-1 bg-white relative">
