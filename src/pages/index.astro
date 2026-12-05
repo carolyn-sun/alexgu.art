@@ -15,6 +15,13 @@ const hasFeaturedFirst = galleries.length % 2 === 1 && galleries.length > 1;
   description={homeDescription}
   ogImage={homeOgImage ?? undefined}
 >
+  <link
+    slot="head"
+    rel="preload"
+    href="/flow-pool.json"
+    as="fetch"
+    crossorigin
+  />
   <div class="mb-14 md:mb-24">
     <Flow galleries={galleries} />
 
