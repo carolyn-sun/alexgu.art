@@ -26,9 +26,16 @@ interface GalleryFrontmatter {
   date?: string | Date;
 }
 
+interface GalleryHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
 interface GalleryDocModule {
   Content: (props: { components?: Record<string, unknown> }) => unknown;
   frontmatter?: GalleryFrontmatter;
+  getHeadings?: () => GalleryHeading[];
 }
 
 const { gallery } = Astro.params;
@@ -47,14 +54,18 @@ const docKey = Object.keys(allDocs).find(
 const doc = docKey ? allDocs[docKey] : null;
 const Content = doc ? doc.Content : null;
 const frontmatter = doc?.frontmatter ?? {};
+const tocHeadings = (doc?.getHeadings?.() ?? []).filter(
+  (h) => h.depth === 2 || h.depth === 3,
+);
 const parsedDate = frontmatter.date ? new Date(frontmatter.date) : null;
-const formattedDate =
-  parsedDate && !Number.isNaN(parsedDate.getTime())
-    ? parsedDate.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-      })
-    : null;
+const isValidDate = parsedDate !== null && !Number.isNaN(parsedDate.getTime());
+const isoDate = isValidDate ? parsedDate.toISOString().split("T")[0] : null;
+const formattedDate = isValidDate
+  ? parsedDate.toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    })
+  : null;
 const title = frontmatter.title || slugToTitle(gallery);
 const description =
   frontmatter.description || `${title} — photography series by Alexander Gu`;
@@ -106,8 +117,8 @@ if (!Content) {
   <div class="mb-12 md:mb-20">
     <a
       href="/"
-      class="inline-flex items-center gap-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 border-b border-transparent hover:border-zinc-900 pb-1 uppercase tracking-[0.2em] text-[10px] font-black transition-all dark:hover:text-zinc-100 dark:hover:border-zinc-100 no-underline"
-      >&larr; Back to selection</a
+      class="inline-flex items-center gap-2 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 border-b border-transparent hover:border-zinc-900 pb-1 uppercase tracking-[0.16em] text-xs font-black transition-all dark:hover:text-zinc-100 dark:hover:border-zinc-100 no-underline"
+      ><span aria-hidden="true">&larr;</span> Back to selection</a
     >
     <div class="max-w-4xl">
       <h1
@@ -117,18 +128,45 @@ if (!Content) {
         {title}
       </h1>
       {
-        formattedDate && (
-          <p class="text-zinc-500 dark:text-zinc-400 font-bold tracking-[0.3em] uppercase text-[10px]">
-            {formattedDate}
+        formattedDate && isoDate && (
+          <p class="text-zinc-600 dark:text-zinc-400 font-bold tracking-[0.18em] uppercase text-xs">
+            <time datetime={isoDate}>{formattedDate}</time>
           </p>
         )
       }
     </div>
+
+    {
+      tocHeadings.length >= 3 && (
+        <nav
+          aria-label="On this page"
+          class="mt-8 md:mt-10 max-w-xl rounded-2xl border border-zinc-200/80 dark:border-zinc-800/70 bg-zinc-100/50 dark:bg-zinc-900/35 px-5 py-4"
+        >
+          <details>
+            <summary class="cursor-pointer select-none text-xs font-black uppercase tracking-[0.16em] text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+              On This Page ({tocHeadings.length} sections)
+            </summary>
+            <ol class="mt-4 space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
+              {tocHeadings.map((h) => (
+                <li class={h.depth === 3 ? "pl-4" : ""}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="inline-block underline decoration-zinc-300 dark:decoration-zinc-700 hover:decoration-current hover:text-zinc-900 dark:hover:text-zinc-100 underline-offset-4 transition-colors"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </nav>
+      )
+    }
   </div>
 
   {
     Content && (
-      <div class="prose prose-zinc dark:prose-invert max-w-none text-zinc-900 dark:text-zinc-50 mt-12 md:mt-20">
+      <div class="prose max-w-none mt-12 md:mt-20">
         <Content components={{ h1: () => null }} />
       </div>
     )
@@ -137,7 +175,7 @@ if (!Content) {
   {
     !Content && (
       <div class="mt-16 md:mt-24 p-10 md:p-16 rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-100/40 dark:bg-zinc-900/20 text-center">
-        <p class="text-zinc-500 dark:text-zinc-400 font-bold tracking-[0.3em] uppercase text-[10px]">
+        <p class="text-zinc-600 dark:text-zinc-400 font-bold tracking-[0.18em] uppercase text-xs">
           {hasPendingPhotos ? "Gallery is being prepared" : "No photos yet"}
         </p>
         <p class="mt-6 text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed max-w-md mx-auto">
@@ -160,8 +198,8 @@ if (!Content) {
             href={`/${prevGallery.slug}`}
             class="group inline-flex flex-col gap-1.5 text-left"
           >
-            <span class="text-[10px] font-black uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-              &larr; Previous Series
+            <span class="text-xs font-black uppercase tracking-[0.16em] text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+              <span aria-hidden="true">&larr;</span> Previous Series
             </span>
             <span
               class="text-base md:text-lg font-black uppercase tracking-tight text-zinc-900 dark:text-zinc-100 group-hover:opacity-65 transition-opacity"
@@ -177,7 +215,7 @@ if (!Content) {
     <div class="sm:text-center">
       <a
         href="/"
-        class="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border-b border-transparent hover:border-current pb-1 transition-colors"
+        class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border-b border-transparent hover:border-current pb-1 transition-colors"
       >
         All Series
       </a>
@@ -190,8 +228,8 @@ if (!Content) {
             href={`/${nextGallery.slug}`}
             class="group inline-flex flex-col sm:items-end gap-1.5"
           >
-            <span class="text-[10px] font-black uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-              Next Series &rarr;
+            <span class="text-xs font-black uppercase tracking-[0.16em] text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
+              Next Series <span aria-hidden="true">&rarr;</span>
             </span>
             <span
               class="text-base md:text-lg font-black uppercase tracking-tight text-zinc-900 dark:text-zinc-100 group-hover:opacity-65 transition-opacity"
