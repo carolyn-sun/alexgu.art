@@ -17,6 +17,7 @@ export interface LqPhotoEntry {
 }
 
 interface MdxDoc {
+  galleryPreviews?: [string, ImageMetadata][];
   frontmatter: {
     title?: string;
     description?: string;
@@ -24,31 +25,20 @@ interface MdxDoc {
   };
 }
 
-interface AssetModule {
-  default: string | { src: string };
-}
-
-const lqAssetModules = import.meta.glob<AssetModule>(
-  "../../docs/**/*_lq.jpeg",
-  { eager: true },
-);
-
+const allDocs = import.meta.glob<MdxDoc>("../../docs/*/index.{md,mdx}", {
+  eager: true,
+});
 const lqUrlByRelPath = new Map<string, string>();
 const lqPhotosBySlug = new Map<string, string[]>();
-
-for (const [key, mod] of Object.entries(lqAssetModules).sort(([a], [b]) =>
-  a.localeCompare(b),
-)) {
-  const normalized = key.replace(/^(\.\.\/)+docs\//, "");
-  const src = typeof mod.default === "string" ? mod.default : mod.default.src;
-  if (!src) continue;
-  lqUrlByRelPath.set(normalized, src);
-  const slug = normalized.split("/")[0];
-  if (slug) {
-    const list = lqPhotosBySlug.get(slug) ?? [];
-    list.push(src);
-    lqPhotosBySlug.set(slug, list);
+for (const [key, doc] of Object.entries(allDocs)) {
+  const slug = key.split("/").at(-2);
+  if (!slug) continue;
+  const urls: string[] = [];
+  for (const [name, asset] of doc.galleryPreviews ?? []) {
+    lqUrlByRelPath.set(`${slug}/${name}`, asset.src);
+    urls.push(asset.src);
   }
+  lqPhotosBySlug.set(slug, urls);
 }
 
 export function resolveLqAssetUrl(
@@ -167,10 +157,6 @@ let cachedGalleriesPromise: Promise<GalleryMeta[]> | null = null;
 // Sorted newest-first by frontmatter date (with slug tiebreaker), memoized per build.
 export function getGalleries(): Promise<GalleryMeta[]> {
   if (!cachedGalleriesPromise) {
-    const allDocs = import.meta.glob<MdxDoc>("../../docs/**/index.{md,mdx}", {
-      eager: true,
-    });
-
     cachedGalleriesPromise = Promise.all(
       Object.entries(allDocs).map(async ([mdxKey, doc]) => {
         const slug = mdxKey.split("/").slice(-2, -1)[0];
