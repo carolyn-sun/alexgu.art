@@ -404,7 +404,12 @@ const MacOSWindow: React.FC<WindowProps> = ({
                   </h3>
                   <dl className="flex flex-col gap-2 m-0">
                     {Object.entries(content.exif).map(([key, value]) => {
-                      if (key.startsWith("_") || value === "?" || !value)
+                      if (
+                        key.startsWith("_") ||
+                        value === "?" ||
+                        value == null ||
+                        value === ""
+                      )
                         return null;
                       return (
                         <div key={key} className="flex flex-col">
