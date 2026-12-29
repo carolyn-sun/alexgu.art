@@ -308,6 +308,47 @@ export function remarkAutoPhoto() {
           data: { estree },
         });
       }
+      // Export only previews referenced by actual Markdown image nodes.
+      const previews = [...importedByBase].map(([base, { lqipVar }]) => [
+        `${path.basename(base)}_lq.jpeg`,
+        lqipVar,
+      ]);
+      const declaration = {
+        type: "ExportNamedDeclaration",
+        specifiers: [],
+        source: null,
+        declaration: {
+          type: "VariableDeclaration",
+          kind: "const",
+          declarations: [
+            {
+              type: "VariableDeclarator",
+              id: { type: "Identifier", name: "galleryPreviews" },
+              init: {
+                type: "ArrayExpression",
+                elements: previews.map(([name, variable]) => ({
+                  type: "ArrayExpression",
+                  elements: [
+                    { type: "Literal", value: name },
+                    { type: "Identifier", name: variable },
+                  ],
+                })),
+              },
+            },
+          ],
+        },
+      };
+      importNodes.push({
+        type: "mdxjsEsm",
+        value: `export const galleryPreviews = [${previews.map(([name, variable]) => `[${JSON.stringify(name)},${variable}]`).join(",")}];`,
+        data: {
+          estree: {
+            type: "Program",
+            sourceType: "module",
+            body: [declaration],
+          },
+        },
+      });
       tree.children.unshift(...importNodes);
     }
   };
