@@ -79,8 +79,9 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
               data-flow-tile
               data-col={idx}
               data-row={i}
-              data-ready="true"
-              data-current-url={tile.url}
+              data-ready="false"
+              data-fallback-url={tile.url}
+              data-fallback-slug={tile.slug}
               aria-label={`View ${tile.title} series`}
               class="flow-tile group relative block w-full overflow-hidden rounded-[1.25rem] md:rounded-[2rem] bg-zinc-200/80 dark:bg-zinc-900/90 shadow-sm border border-black/5 dark:border-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
               style={`aspect-ratio: ${aspectRatioFor(idx, i)};`}
@@ -88,11 +89,18 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
               <img
                 alt=""
                 decoding="async"
-                src={tile.url}
                 loading={i === 0 ? "eager" : "lazy"}
                 data-flow-img
                 class="flow-img flow-img-base"
               />
+              <noscript>
+                <img
+                  src={tile.url}
+                  alt=""
+                  loading={i === 0 ? "eager" : "lazy"}
+                  class="flow-img"
+                />
+              </noscript>
               <span
                 aria-hidden="true"
                 data-flow-label
@@ -111,6 +119,7 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
     <button
       type="button"
       data-flow-shuffle
+      disabled
       class="flow-shuffle-btn inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 disabled:opacity-65 disabled:cursor-wait transition-colors cursor-pointer"
     >
       <svg
@@ -223,7 +232,9 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
     const loadPool = async (): Promise<PoolItem[]> => {
       if (cachedPool) return cachedPool;
       try {
-        const res = await fetch("/flow-pool.json", { signal: AbortSignal.timeout(4000) });
+        const res = await fetch("/flow-pool.json", {
+          signal: AbortSignal.timeout(4000),
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data: unknown = await res.json();
         if (Array.isArray(data)) {
@@ -283,6 +294,26 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
       if (label) label.textContent = title;
     };
 
+    // The first request is the random pick. Keep native lazy loading for
+    // offscreen rows and columns, including after a viewport resize.
+    const showInitialTile = (tile: HTMLAnchorElement, item: PoolItem) => {
+      const img = tile.querySelector<HTMLImageElement>("[data-flow-img]");
+      if (!img) return;
+      const { fallbackUrl, fallbackSlug } = tile.dataset;
+      img.onload = () => {
+        img.onload = img.onerror = null;
+        tile.dataset.ready = "true";
+      };
+      img.onerror = () => {
+        img.onerror = null;
+        if (!fallbackUrl || !fallbackSlug || fallbackUrl === item.u) return;
+        updateTileMeta(tile, { u: fallbackUrl, s: fallbackSlug });
+        img.src = fallbackUrl;
+      };
+      updateTileMeta(tile, item);
+      img.src = item.u;
+    };
+
     const transitionTile = (
       tile: HTMLAnchorElement,
       item: PoolItem,
@@ -296,7 +327,8 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
           return;
         }
 
-        if (instant) {
+        if (instant || tile.dataset.ready !== "true") {
+          baseImg.onload = baseImg.onerror = null;
           updateTileMeta(tile, item);
           baseImg.src = item.u;
           tile.dataset.ready = "true";
@@ -361,6 +393,13 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
         );
 
         const picked = pickBalancedRandom(pool, currentUrls, tiles.length);
+        if (isInitialLoad) {
+          tiles.forEach((tile, idx) => {
+            const item = picked[idx] ?? fallbackPool[idx];
+            if (item) showInitialTile(tile, item);
+          });
+          return;
+        }
         await Promise.all(
           picked.map(async (item, idx) => {
             const tile = tiles[idx];
