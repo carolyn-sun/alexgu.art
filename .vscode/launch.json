@@ -3,13 +3,13 @@
   "configurations": [
     {
       "command": "npm run start",
-      "name": "Run Docusaurus",
+      "name": "Run Astro",
       "request": "launch",
       "type": "node-terminal"
     },
     {
       "command": "npm run build",
-      "name": "Build Docusaurus",
+      "name": "Build Astro",
       "request": "launch",
       "type": "node-terminal"
     }
