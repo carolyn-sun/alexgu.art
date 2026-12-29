@@ -1,3 +1,7 @@
+# Private photos and metadata
+/hidden/
+
+
 # Dependencies
 /node_modules
 
