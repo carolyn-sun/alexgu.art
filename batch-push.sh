@@ -12,6 +12,10 @@ REMOTE="$1"
 BRANCH="$2"
 START_COMMIT="${3:-}"
 BATCH_SIZE="${4:-10}"
+if [[ ! "$BATCH_SIZE" =~ ^[1-9][0-9]{0,8}$ ]]; then
+  echo "Error: batch_size must be a positive integer (up to 9 digits)." >&2
+  exit 1
+fi
 
 # 如果 START_COMMIT 为空或为 "-"，则使用最早的提交
 if [ -z "$START_COMMIT" ] || [ "$START_COMMIT" = "-" ]; then
