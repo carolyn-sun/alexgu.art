@@ -27,7 +27,7 @@ async function getOSData() {
 
         // Map top photo files for thumbnail preview
         const photoFiles = files
-          .filter((f) => f.endsWith("_lq.jpeg"))
+          .filter((f) => resolveLqAssetUrl(galleryName, f) !== null)
           .sort((a, b) => a.localeCompare(b))
           .slice(0, 16);
         const photos = await Promise.all(

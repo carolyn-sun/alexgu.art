@@ -241,10 +241,9 @@ const exifEntries = json
       "[data-photo-lightbox]",
     );
     const resolvedAlt = figure.dataset.photoAlt || "Photograph";
-    const buttonHadFocus = document.activeElement === trigger;
 
     figure.dataset.state = "loading";
-    trigger.disabled = true;
+    trigger.setAttribute("aria-disabled", "true");
     trigger.setAttribute("aria-busy", "true");
     if (status) status.textContent = "Loading full-resolution photograph...";
 
@@ -256,18 +255,14 @@ const exifEntries = json
         status.textContent =
           "Full-resolution photograph loaded. Activate to open fullscreen.";
       }
-      const shouldMoveFocus =
-        buttonHadFocus || document.activeElement === trigger;
-      trigger.remove();
-      if (shouldMoveFocus) {
-        window.requestAnimationFrame(() => {
-          (lightboxBtn ?? figure).focus({ preventScroll: true });
-        });
+      if (document.activeElement === trigger) {
+        (lightboxBtn ?? figure).focus({ preventScroll: true });
       }
+      trigger.remove();
     };
     loader.onerror = () => {
       figure.dataset.state = "error";
-      trigger.disabled = false;
+      trigger.removeAttribute("aria-disabled");
       trigger.setAttribute("aria-busy", "false");
       trigger.setAttribute(
         "aria-label",
