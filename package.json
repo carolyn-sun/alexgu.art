@@ -10,7 +10,7 @@
     "sync": "src/scripts/wrangler-to-r2.sh",
     "preview": "astro preview",
     "astro": "astro",
-    "typecheck": "tsc",
+    "typecheck": "astro sync && tsc --noEmit",
     "prepare": "husky",
     "test": "node --test tests/*.test.mjs",
     "lint": "biome lint .",
