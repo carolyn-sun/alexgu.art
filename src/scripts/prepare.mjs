@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 console.log("Starting preparation...");
 
@@ -19,15 +19,9 @@ console.log("Generating index.mdx files...");
 execSync("node src/scripts/generate-index-mdx.mjs", { stdio: "inherit" });
 
 // 5. Sync to Cloudflare R2 (using rclone as priority)
-console.log("Syncing to R2 via rclone...");
-try {
-  execSync("src/scripts/rclone-to-r2.sh", { stdio: "inherit" });
-} catch (err) {
-  console.warn(
-    "Rclone sync failed, falling back to wrangler sync:",
-    err instanceof Error ? err.message : err,
-  );
-  execSync("src/scripts/wrangler-to-r2.sh", { stdio: "inherit" });
-}
-
+const backend =
+  spawnSync("rclone", ["version"]).error?.code === "ENOENT"
+    ? "wrangler"
+    : "rclone";
+execSync(`src/scripts/${backend}-to-r2.sh`, { stdio: "inherit" });
 console.log("Preparation complete!");
