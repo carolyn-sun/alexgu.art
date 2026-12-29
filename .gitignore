@@ -24,3 +24,14 @@ yarn-debug.log*
 yarn-error.log*
 
 .wrangler
+
+# Only previews belong in the photo archive
+/docs/**/*.[jJ][pP][gG]
+/docs/**/*.[jJ][pP][eE][gG]
+/docs/**/*.[pP][nN][gG]
+/docs/**/*.[wW][eE][bB][pP]
+/docs/**/*.[gG][iI][fF]
+/docs/**/*.[hH][eE][iI][cC]
+/docs/**/*.[tT][iI][fF]
+/docs/**/*.[tT][iI][fF][fF]
+!/docs/**/*_lq.jpeg

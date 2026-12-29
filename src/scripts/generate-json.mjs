@@ -1,10 +1,11 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { access, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import exifr from "exifr";
 
 const DOC_DIR = "docs";
-const SUPPORTED_EXT = /\.(jpe?g|tiff?|heic)$/i;
+const SUPPORTED_EXT = /\.(jpe?g|png|webp|gif|tiff?|heic)$/i;
 const CDN_PREFIX = "https://r2.alexgu.art";
 
 const FIELDS = [
@@ -30,14 +31,14 @@ const FIELDS = [
 function normalizeDate(exif) {
   const raw = exif?.DateTimeOriginal ?? exif?.CreateDate ?? exif?.DateTime;
   if (!raw) return null;
-  if (raw instanceof Date) {
-    return raw.toISOString().split("T")[0];
-  }
-  const parsed = new Date(raw);
-  if (!Number.isNaN(parsed.getTime())) {
-    return parsed.toISOString().split("T")[0];
-  }
-  return null;
+  const parts = String(raw).match(/^(\d{4})[:-](\d{2})[:-](\d{2})/);
+  if (!parts) return null;
+  const date = parts.slice(1).join("-");
+  const parsed = new Date(date);
+  return Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().startsWith(date)
+    ? date
+    : null;
 }
 
 async function fileExists(path) {
@@ -72,12 +73,28 @@ async function processDir(dir) {
     if (/_lq\.jpe?g$/i.test(file)) continue;
 
     const jsonPath = join(dir, `${basename(file, extname(file))}.json`);
-    if (await fileExists(jsonPath)) continue;
 
     try {
       const buffer = await readFile(filePath);
-      const exif = await exifr.parse(buffer);
-      const filtered = {};
+      const _sourceHash = createHash("sha256").update(buffer).digest("hex");
+      if (await fileExists(jsonPath)) {
+        const existing = JSON.parse(await readFile(jsonPath, "utf8"));
+        if (
+          existing._sourceHash !== _sourceHash ||
+          existing._pre_url !== `${CDN_PREFIX}/${filePath}`
+        )
+          throw Error(
+            "Existing metadata belongs to another version. Use a new filename.",
+          );
+        await gitAdd(jsonPath);
+        continue;
+      }
+      if (await fileExists(`${jsonPath.slice(0, -5)}_lq.jpeg`))
+        throw Error("Unmatched preview already exists");
+      const exif = /\.(gif|webp)$/i.test(file)
+        ? null
+        : await exifr.parse(buffer, { reviveValues: false });
+      const filtered = { _sourceHash };
 
       for (const key of FIELDS) {
         if (exif && exif[key] !== undefined) {
@@ -99,6 +116,7 @@ async function processDir(dir) {
       await gitAdd(jsonPath);
       console.log(`GENERATED, git add: ${jsonPath}`);
     } catch (err) {
+      process.exitCode = 1;
       console.error(`ERROR WHEN GENERATING ${file}:`, err);
     }
   }

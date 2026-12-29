@@ -13,8 +13,8 @@ done
 backend="${1:?missing backend}"
 work="$(mktemp -d)"
 trap 'rm -f "$work/files" "$work/object" "$work/error"; rmdir "$work"' EXIT
-find docs -type f ! -name "*_lq*" \
-    \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.tif" -o -iname "*.tiff" -o -iname "*.heic" \) \
+find docs -mindepth 2 -maxdepth 2 -type f ! -path "*/.*" ! -name "*_lq.jpeg" \
+    \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.gif" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.tif" -o -iname "*.tiff" -o -iname "*.heic" \) \
     -print0 > "$work/files"
 
 while IFS= read -r -d '' file; do

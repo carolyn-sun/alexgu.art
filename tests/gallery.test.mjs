@@ -9,7 +9,7 @@ for (const slug of readdirSync("docs")) {
   test(`${slug} has complete photo assets`, () => {
     const mdx = readFileSync(`${dir}/index.mdx`, "utf8");
     for (const [, name] of mdx.matchAll(/!\[[^\]]*\]\(\.\/([^\s)]+)/g)) {
-      const base = `${dir}/${name.replace(/\.(json|jpe?g|png|webp|gif)$/i, "")}`;
+      const base = `${dir}/${name.replace(/\.(json|jpe?g|png|webp|gif|tiff?|heic)$/i, "")}`;
       assert.ok(existsSync(`${base}_lq.jpeg`), base);
       const meta = JSON.parse(readFileSync(`${base}.json`, "utf8"));
       assert.equal(new URL(meta._pre_url).origin, "https://r2.alexgu.art");
