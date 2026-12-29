@@ -940,8 +940,16 @@
   }
 
   /* Homepage Flow Collage Crossfade & Reveal */
-  .flow-tile[data-ready="false"] {
-    animation: flow-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  @media (scripting: enabled) {
+    .flow-tile[data-ready="false"] {
+      animation: flow-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  }
+
+  @media (scripting: none) {
+    .flow-shuffle-btn {
+      display: none;
+    }
   }
 
   @keyframes flow-pulse {
