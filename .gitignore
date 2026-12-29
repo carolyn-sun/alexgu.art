@@ -35,3 +35,6 @@ yarn-error.log*
 /docs/**/*.[tT][iI][fF]
 /docs/**/*.[tT][iI][fF][fF]
 !/docs/**/*_lq.jpeg
+
+# Private photos and metadata
+/hidden/
