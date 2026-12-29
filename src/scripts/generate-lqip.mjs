@@ -11,7 +11,7 @@ sharp.cache(false);
 const ROOT = path.join(__dirname, "../../docs");
 const MAX_WIDTH = 1800;
 const MAX_SIZE = 400 * 1024; // 400KB target for fast web previews
-const SUPPORTED_EXT = /\.(jpe?g|png|webp|tiff?|heic)$/i;
+const SUPPORTED_EXT = /\.(jpe?g|png|gif|webp|tiff?|heic)$/i;
 
 function isSourceImage(file) {
   return SUPPORTED_EXT.test(file) && !/_lq\.jpe?g$/i.test(file);
@@ -26,9 +26,7 @@ async function processImage(filePath) {
 
   let quality = 65;
   let buffer;
-  const image = sharp(filePath, {
-    limitInputPixels: false,
-  });
+  const image = sharp(filePath);
   const meta = await image.metadata();
   let pipeline = image.rotate();
   if (meta.width && meta.width > MAX_WIDTH) {
@@ -42,7 +40,9 @@ async function processImage(filePath) {
     quality -= 5;
   } while (buffer.length > MAX_SIZE && quality > 20);
 
-  fs.writeFileSync(lqipPath, buffer);
+  const temporary = `${lqipPath}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, buffer, { flag: "wx" });
+  fs.renameSync(temporary, lqipPath);
   console.log(
     `GENERATED: ${lqipPath} (${(buffer.length / 1024).toFixed(0)}KB)`,
   );
@@ -59,6 +59,7 @@ async function walk(dir) {
       try {
         await processImage(full);
       } catch (err) {
+        process.exitCode = 1;
         console.error(`FAILED LQIP: ${full}`, err);
       }
     }
