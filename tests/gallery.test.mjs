@@ -29,8 +29,12 @@ test("consecutive images become separate figures with shared imports", () => {
     ],
   };
   remarkAutoPhoto()(tree);
+  assert.equal(
+    tree.children[1].value,
+    'export const galleryPreviews = [["sample_lq.jpeg",PhotoLqip_1]];',
+  );
   assert.deepEqual(
     tree.children.map((node) => node.name ?? node.type),
-    ["mdxjsEsm", "mdxjsEsm", "Photo", "Photo"],
+    ["mdxjsEsm", "mdxjsEsm", "mdxjsEsm", "Photo", "Photo"],
   );
 });
