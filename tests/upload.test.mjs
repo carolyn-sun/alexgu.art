@@ -18,8 +18,7 @@ for (const backend of ["wrangler", "rclone"]) {
       const dir = mkdtempSync(join(tmpdir(), "sync-"));
       t.after(() => rmSync(dir, { recursive: true, force: true }));
       mkdirSync(join(dir, "docs"));
-      mkdirSync(join(dir, "docs/set"));
-      const file = join(dir, "docs/set/test.jpg");
+      const file = join(dir, "docs/test.jpg");
       writeFileSync(file, "source");
       // Copy scripts so the test cannot source the operator's credentials.
       const runner = resolve("src/scripts/upload.sh");

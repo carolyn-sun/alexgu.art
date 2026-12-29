@@ -90,10 +90,7 @@ export function remarkAutoPhoto() {
       const src = node.url;
       // We only target local files that don't have http or / absolute paths
       if (src && (src.startsWith("./") || src.startsWith("../"))) {
-        const base = src.replace(
-          /\.(json|jpe?g|png|webp|gif|tiff?|heic)$/i,
-          "",
-        );
+        const base = src.replace(/\.(json|jpe?g|png|webp|gif)$/i, "");
         const baseName = path.basename(base);
         const srcName = path.basename(src);
 

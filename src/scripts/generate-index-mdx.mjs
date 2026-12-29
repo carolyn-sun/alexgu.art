@@ -53,7 +53,6 @@ async function processFolders(root) {
     ".png",
     ".webp",
     ".gif",
-    ".heic",
     ".tif",
     ".tiff",
   ]);
@@ -74,8 +73,8 @@ async function processFolders(root) {
       if (f.startsWith(".")) continue;
       const ext = extname(f).toLowerCase();
       if (imageExts.has(ext)) {
-        const name = basename(f, extname(f));
-        if (!f.endsWith("_lq.jpeg")) {
+        const name = basename(f, ext);
+        if (!name.match(/[-_]?lq$/i)) {
           baseNames.add(name);
         }
       }
