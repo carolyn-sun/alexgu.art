@@ -1,3 +1,4 @@
+import { getImage } from "astro:assets";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -29,6 +30,7 @@ const allDocs = import.meta.glob<MdxDoc>("../../docs/*/index.{md,mdx}", {
   eager: true,
 });
 const lqUrlByRelPath = new Map<string, string>();
+const previews = new Map<string, ImageMetadata>();
 const lqPhotosBySlug = new Map<string, string[]>();
 for (const [key, doc] of Object.entries(allDocs)) {
   const slug = key.split("/").at(-2);
@@ -36,6 +38,7 @@ for (const [key, doc] of Object.entries(allDocs)) {
   const urls: string[] = [];
   for (const [name, asset] of doc.galleryPreviews ?? []) {
     lqUrlByRelPath.set(`${slug}/${name}`, asset.src);
+    previews.set(asset.src, asset);
     urls.push(asset.src);
   }
   lqPhotosBySlug.set(slug, urls);
@@ -190,4 +193,16 @@ export function getGalleries(): Promise<GalleryMeta[]> {
 // Deterministic pick for the site-wide default og:image: newest gallery with a cover.
 export function pickDefaultOgImage(galleries: GalleryMeta[]): string | null {
   return galleries.map((g) => g.coverUrl).find(Boolean) ?? null;
+}
+
+export async function flowThumbnail(url: string): Promise<string> {
+  const src = previews.get(url);
+  if (!src) return url;
+  const image = await getImage({
+    src,
+    width: Math.min(src.width, 480),
+    format: "webp",
+    quality: 72,
+  });
+  return image.src;
 }

@@ -1,5 +1,9 @@
 ---
-import { type GalleryMeta, getLqPhotosForSlug } from "../utils/gallery-meta";
+import {
+  flowThumbnail,
+  type GalleryMeta,
+  getLqPhotosForSlug,
+} from "../utils/gallery-meta";
 
 interface Props {
   galleries: GalleryMeta[];
@@ -21,8 +25,7 @@ interface FlowTile {
   title: string;
 }
 
-// Curated fallback spread evenly across all galleries (used for <noscript>
-// and as offline fallback if /flow-pool.json cannot be fetched).
+// Render a balanced initial grid even when the pool or JavaScript is unavailable.
 const fallbackTiles: FlowTile[] = [];
 const perGalleryOffsets = new Map<string, number>();
 
@@ -44,6 +47,11 @@ while (fallbackTiles.length < IMAGE_COUNT && galleries.length > 0) {
   if (!addedAny) break;
 }
 
+await Promise.all(
+  fallbackTiles.map(async (tile) => {
+    tile.url = await flowThumbnail(tile.url);
+  }),
+);
 const columns: FlowTile[][] = Array.from({ length: COLUMN_COUNT }, () => []);
 fallbackTiles.forEach((tile, i) => {
   columns[i % COLUMN_COUNT].push(tile);
@@ -71,7 +79,8 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
               data-flow-tile
               data-col={idx}
               data-row={i}
-              data-ready="false"
+              data-ready="true"
+              data-current-url={tile.url}
               aria-label={`View ${tile.title} series`}
               class="flow-tile group relative block w-full overflow-hidden rounded-[1.25rem] md:rounded-[2rem] bg-zinc-200/80 dark:bg-zinc-900/90 shadow-sm border border-black/5 dark:border-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
               style={`aspect-ratio: ${aspectRatioFor(idx, i)};`}
@@ -79,18 +88,11 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
               <img
                 alt=""
                 decoding="async"
+                src={tile.url}
+                loading={i === 0 ? "eager" : "lazy"}
                 data-flow-img
                 class="flow-img flow-img-base"
               />
-              <noscript>
-                <img
-                  src={tile.url}
-                  alt=""
-                  loading={i === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                  class="absolute inset-0 w-full h-full object-cover"
-                />
-              </noscript>
               <span
                 aria-hidden="true"
                 data-flow-label
@@ -221,7 +223,7 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
     const loadPool = async (): Promise<PoolItem[]> => {
       if (cachedPool) return cachedPool;
       try {
-        const res = await fetch("/flow-pool.json");
+        const res = await fetch("/flow-pool.json", { signal: AbortSignal.timeout(4000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data: unknown = await res.json();
         if (Array.isArray(data)) {
@@ -259,7 +261,7 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
           if (typeof img.decode === "function") {
             img.decode().then(
               () => finish(true),
-              () => finish(true),
+              () => finish(false),
             );
           } else {
             finish(true);
@@ -294,22 +296,11 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
           return;
         }
 
-        const isInitial = tile.dataset.ready !== "true";
-        updateTileMeta(tile, item);
-
         if (instant) {
+          updateTileMeta(tile, item);
           baseImg.src = item.u;
           tile.dataset.ready = "true";
           resolve();
-          return;
-        }
-
-        if (isInitial) {
-          baseImg.src = item.u;
-          window.setTimeout(() => {
-            tile.dataset.ready = "true";
-            resolve();
-          }, delayMs);
           return;
         }
 
@@ -337,6 +328,7 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
           const finalize = () => {
             if (finished) return;
             finished = true;
+            updateTileMeta(tile, item);
             baseImg.src = item.u;
             incoming.remove();
             resolve();
@@ -369,35 +361,15 @@ const fallbackPool = fallbackTiles.map((t) => ({ u: t.url, s: t.slug }));
         );
 
         const picked = pickBalancedRandom(pool, currentUrls, tiles.length);
-        const visibleTasks: Promise<boolean>[] = [];
-
-        // Preload and decode all visible tiles in parallel before starting the
-        // wave transition so no tile snaps awkwardly or lags behind.
-        picked.forEach((item, idx) => {
-          const tile = tiles[idx];
-          if (tile && isTileVisible(tile)) {
-            visibleTasks.push(preloadImage(item.u));
-          }
-        });
-
-        await Promise.all(visibleTasks);
-
-        const instant = reducedMotionQuery.matches;
-        const transitionPromises: Promise<void>[] = [];
-
-        picked.forEach((item, idx) => {
-          const tile = tiles[idx];
-          if (!tile) return;
-          const col = Number(tile.dataset.col ?? 0);
-          const row = Number(tile.dataset.row ?? 0);
-          const visible = isTileVisible(tile);
-          const delayMs = visible && !instant ? (col + row) * 45 : 0;
-          transitionPromises.push(
-            transitionTile(tile, item, delayMs, instant || !visible),
-          );
-        });
-
-        await Promise.all(transitionPromises);
+        await Promise.all(
+          picked.map(async (item, idx) => {
+            const tile = tiles[idx];
+            if (!tile || !isTileVisible(tile)) return;
+            if (!(await preloadImage(item.u))) return;
+            const delay = (Number(tile.dataset.col) + Number(tile.dataset.row)) * 45;
+            await transitionTile(tile, item, delay, reducedMotionQuery.matches);
+          }),
+        );
       } finally {
         isShuffling = false;
         shuffleBtn.disabled = false;
