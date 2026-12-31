@@ -357,6 +357,16 @@ const MacOSWindow: React.FC<WindowProps> = ({
                 <p className="mt-12 text-xs text-[#525252] italic">
                   Sent from my PowerBook G4
                 </p>
+                <p className="mt-3 text-[11px] text-[#767676]">
+                  Unofficial nostalgic desktop tribute — not affiliated with or
+                  endorsed by Apple Inc.{" "}
+                  <a
+                    href="/THIRD-PARTY-LICENSES.txt"
+                    className="underline hover:text-[#3855a2]"
+                  >
+                    Third-Party Licenses
+                  </a>
+                </p>
               </div>
             </div>
           </div>

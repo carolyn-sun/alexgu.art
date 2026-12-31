@@ -49,6 +49,12 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
 
    Followed by a `git push` to trigger the automated build on Cloudflare Pages.
 
+### License
+
+- **Source Code**: Licensed under the [MIT License](./LICENSE).
+- **Photography & Written Content**: All original photographs (including `docs/**/*_lq.jpeg` previews and Cloudflare R2 originals) and written essays (`docs/**/*.mdx`) are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (see [docs/LICENSE.md](./docs/LICENSE.md)). Third-party artworks, exhibitions, and trademarks depicted in photographs remain the property of their respective owners.
+- **Third-Party Software & Fonts**: Full copyright notices and license texts (including MIT and SIL OFL 1.1 for Montserrat and Saira) are published at [`/THIRD-PARTY-LICENSES.txt`](https://alexgu.art/THIRD-PARTY-LICENSES.txt).
+
 ---
 
 ## 中文
@@ -95,3 +101,9 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
 原图放在 `docs/相册名/`，文件名使用字母、数字、空格、下划线或连字符，保留 `_lq.jpeg` 给预览图。原图默认不加入 Git。请将生成的预览图与 JSON 和 MDX 一起提交。处理器会拒绝同名冲突、来源不明的旧元数据和已修改的同名原图。重新导出照片时请使用新名称，保留原有手工说明。生成失败时不会启动上传。
 
 同步会下载远端对象比对内容，只有完全一致才删除本地原图。请预留单张原图大小的临时磁盘空间，并独立保留备份。已安装 rclone 时同步失败会直接停止，避免切换工具覆盖远端对象。
+
+### 许可协议
+
+- **网站源代码**：采用 [MIT 协议](./LICENSE) 开源。
+- **摄影作品与图文内容**：`docs/` 中的摄影预览图、文字内容以及 Cloudflare R2 中的原图均采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 协议授权（详见 [docs/LICENSE.md](./docs/LICENSE.md)）。照片中出现的第三方艺术展品与商标，其权利归原权利人所有。
+- **第三方开源组件与字体**：本站打包分发的第三方组件及自托管字体（含 Montserrat、Saira 的完整 SIL OFL 1.1 许可正文）详见 [`/THIRD-PARTY-LICENSES.txt`](https://alexgu.art/THIRD-PARTY-LICENSES.txt)。
