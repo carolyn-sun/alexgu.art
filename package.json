@@ -66,5 +66,10 @@
   },
   "lint-staged": {
     "**/*": "biome check --write --no-errors-on-unmatched"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true,
+    "fsevents@2.3.3": true
   }
 }
