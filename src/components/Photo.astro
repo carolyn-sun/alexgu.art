@@ -1,16 +1,12 @@
 ---
+import { photoSizes, previewSrcset } from "../utils/photo-preview";
+
 interface ExifData {
   [key: string]: unknown;
   _pre_url: string;
 }
 
-interface ImageAsset {
-  src: string;
-  width?: number;
-  height?: number;
-}
-
-type LqipInput = string | ImageAsset | { default: string | ImageAsset };
+type LqipInput = string | ImageMetadata | { default: string | ImageMetadata };
 
 interface Props {
   lqip?: LqipInput;
@@ -22,22 +18,6 @@ const getLqipSrc = (src: string): string => {
   const extIdx = src.lastIndexOf(".");
   if (extIdx === -1) return `${src}_lq.jpeg`;
   return `${src.slice(0, extIdx)}_lq.jpeg`;
-};
-
-const extractLqipAsset = (lqip?: LqipInput): ImageAsset => {
-  if (!lqip) return { src: "" };
-  if (typeof lqip === "string") return { src: lqip };
-  if ("src" in lqip && typeof lqip.src === "string") {
-    return { src: lqip.src, width: lqip.width, height: lqip.height };
-  }
-  if ("default" in lqip) {
-    const d = lqip.default;
-    if (typeof d === "string") return { src: d };
-    if (typeof d === "object" && d !== null && typeof d.src === "string") {
-      return { src: d.src, width: d.width, height: d.height };
-    }
-  }
-  return { src: "" };
 };
 
 const EXIF_LABELS: Record<string, string> = {
@@ -78,9 +58,12 @@ const formatExifValue = (key: string, value: unknown): string => {
 
 const { lqip, json, alt } = Astro.props;
 const originalUrl = json?._pre_url ?? "";
-const lqipAsset = extractLqipAsset(lqip);
+const preview =
+  lqip && typeof lqip === "object" && "default" in lqip ? lqip.default : lqip;
+const lqipAsset = typeof preview === "object" ? preview : undefined;
 const initialSrc =
-  lqipAsset.src || (originalUrl ? getLqipSrc(originalUrl) : "");
+  (typeof preview === "string" ? preview : lqipAsset?.src) ||
+  (originalUrl ? getLqipSrc(originalUrl) : "");
 const resolvedAlt = alt?.trim() || "Photograph by Alexander Gu";
 
 // Preserve "?" values intentionally — they denote unknown/unrecorded film EXIF.
@@ -118,9 +101,11 @@ const exifEntries = json
   >
     <img
       src={initialSrc}
+      srcset={lqipAsset ? await previewSrcset(lqipAsset) : undefined}
+      sizes={lqipAsset ? photoSizes : undefined}
       alt={resolvedAlt}
-      width={lqipAsset.width}
-      height={lqipAsset.height}
+      width={lqipAsset?.width}
+      height={lqipAsset?.height}
       loading="lazy"
       decoding="async"
       draggable="false"
@@ -221,6 +206,8 @@ const exifEntries = json
 </figure>
 
 <script>
+  import { showOriginal } from "../utils/show-original";
+
   // Single delegated handler shared across all <Photo /> figures on the page.
   document.addEventListener("click", (event) => {
     const target = event.target;
@@ -249,7 +236,7 @@ const exifEntries = json
 
     const loader = new Image();
     loader.onload = () => {
-      if (img) img.src = originalSrc;
+      if (img) showOriginal(img, originalSrc);
       figure.dataset.state = "loaded";
       if (status) {
         status.textContent =

@@ -9,8 +9,8 @@ sharp.concurrency(1);
 sharp.cache(false);
 
 const ROOT = path.join(__dirname, "../../docs");
-const MAX_WIDTH = 1800;
-const MAX_SIZE = 400 * 1024; // 400KB target for fast web previews
+const MAX_WIDTH = 3000;
+const MAX_SIZE = 1024 * 1024; // Soft target for the lightbox JPEG.
 const SUPPORTED_EXT = /\.(jpe?g|png|gif|webp|tiff?|heic)$/i;
 
 function isSourceImage(file) {
@@ -24,21 +24,18 @@ async function processImage(filePath) {
   const lqipPath = path.join(dir, `${base}_lq.jpeg`);
   if (fs.existsSync(lqipPath)) return;
 
-  let quality = 65;
+  let quality = 80;
   let buffer;
-  const image = sharp(filePath);
-  const meta = await image.metadata();
-  let pipeline = image.rotate();
-  if (meta.width && meta.width > MAX_WIDTH) {
-    pipeline = pipeline.resize({ width: MAX_WIDTH });
-  }
+  const pipeline = sharp(filePath)
+    .rotate()
+    .resize({ width: MAX_WIDTH, withoutEnlargement: true });
   do {
     buffer = await pipeline
       .clone()
       .jpeg({ quality, mozjpeg: true, progressive: true })
       .toBuffer();
     quality -= 5;
-  } while (buffer.length > MAX_SIZE && quality > 20);
+  } while (buffer.length > MAX_SIZE && quality >= 60);
 
   const temporary = `${lqipPath}.${process.pid}.tmp`;
   fs.writeFileSync(temporary, buffer, { flag: "wx" });

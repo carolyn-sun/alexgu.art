@@ -34,7 +34,7 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
    This one-stop command automates the entire workflow:
    - **Filename Fixing**: Removes spaces and special characters.
    - **EXIF Extraction**: Generates metadata JSON files for each photo.
-   - **LQIP Generation**: Creates low-quality thumbnails (`_lq.jpeg`) for fast loading.
+   - **Previews**: Creates a JPEG up to 3000px wide (`_lq.jpeg`) for the lightbox. Existing previews are preserved. Astro generates 960px and 1800px WebP variants for covers and gallery pages at build time, without upscaling. Full-resolution images load on request from R2.
    - **MDX Auto-generation**: Creates `index.mdx` gallery pages for new folders.
    - **R2 Sync (RClone/Wrangler)**: Uploads high-res photos to Cloudflare and cleans up local storage.
 
@@ -81,7 +81,7 @@ This is the source code for [alexgu.art](https://alexgu.art), a premium photogra
    该环境自动化处理以下 6 个步骤：
    - **名称修正**: 移除路径中的空格与特殊字符。
    - **EXIF 提取**: 自动生成每张照片的元数据 JSON 文件。
-   - **略缩图生成**: 生成用于极致性能加载的 LQIP (`_lq.jpeg`)。
+   - **预览图生成**：为灯箱生成宽度不超过 3000px 的 JPEG（`_lq.jpeg`），保留已有预览图。Astro 在构建时为封面和相册正文生成 960px、1800px 两档 WebP，不放大小图。用户主动选择后才从 R2 加载原图。
    - **MDX 自动生成**: 为新文件夹自动补全 `index.mdx` 页面。
    - **R2 同步 (RClone)**: 自动上传原图至云端并清理本地冗余。
 
