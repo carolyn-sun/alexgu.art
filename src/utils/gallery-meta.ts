@@ -195,6 +195,10 @@ export function pickDefaultOgImage(galleries: GalleryMeta[]): string | null {
   return galleries.map((g) => g.coverUrl).find(Boolean) ?? null;
 }
 
+export function getPreviewAsset(url: string) {
+  return previews.get(url);
+}
+
 export async function flowThumbnail(url: string): Promise<string> {
   const src = previews.get(url);
   if (!src) return url;

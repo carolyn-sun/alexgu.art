@@ -79,6 +79,8 @@
 </dialog>
 
 <script>
+  import { showOriginal } from "../utils/show-original";
+
   (() => {
     const dialog = document.getElementById(
       "gallery-lightbox",
@@ -183,7 +185,7 @@
         const pageTrigger = fig.querySelector<HTMLButtonElement>(
           "[data-photo-trigger]",
         );
-        if (pageImg) pageImg.src = originalSrc;
+        if (pageImg) showOriginal(pageImg, originalSrc);
         fig.dataset.state = "loaded";
         pageTrigger?.remove();
 

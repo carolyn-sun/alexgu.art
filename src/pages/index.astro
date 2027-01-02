@@ -1,7 +1,12 @@
 ---
 import Flow from "../components/Flow.astro";
 import Layout from "../layouts/Layout.astro";
-import { getGalleries, pickDefaultOgImage } from "../utils/gallery-meta";
+import {
+  getGalleries,
+  getPreviewAsset,
+  pickDefaultOgImage,
+} from "../utils/gallery-meta";
+import { cardSizes, photoSizes, previewSrcset } from "../utils/photo-preview";
 
 const galleries = await getGalleries();
 const homeOgImage = pickDefaultOgImage(galleries);
@@ -71,7 +76,8 @@ const hasFeaturedFirst = galleries.length % 2 === 1 && galleries.length > 1;
   <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 lg:gap-12">
     {
       galleries.map(
-        ({ slug, title, description, formattedDate, photoCount, coverUrl }, idx) => {
+        async ({ slug, title, description, formattedDate, photoCount, coverUrl }, idx) => {
+          const cover = coverUrl && getPreviewAsset(coverUrl);
           const isFeatured = hasFeaturedFirst && idx === 0;
           const metaParts = [
             isFeatured ? "Latest" : null,
@@ -95,6 +101,8 @@ const hasFeaturedFirst = galleries.length % 2 === 1 && galleries.length > 1;
                 {coverUrl && (
                   <img
                     src={coverUrl}
+                    srcset={cover ? await previewSrcset(cover) : undefined}
+                    sizes={cover ? (isFeatured ? photoSizes : cardSizes) : undefined}
                     alt=""
                     class="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
                     loading={isFeatured ? "eager" : "lazy"}
